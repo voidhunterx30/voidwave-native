@@ -8,17 +8,17 @@ A ready-to-edit copy lives at [voidwave-update.json.example](voidwave-update.jso
 
 ```json
 {
-  "version": "5.5.3",
-  "title": "VoidWave 5.5.3",
-  "published_at": "2026-12-13T09:00:00Z",
+  "version": "5.5.4",
+  "title": "VoidWave 5.5.4",
+  "published_at": "2026-12-13T10:30:00Z",
   "page_url": "https://abhinavzmp.bond/#projects",
-  "notes": "Playback fix: when a song ends, VoidWave moves on to a similar track instead of restarting the same song. Adds a one-time rating prompt, with the smoother scrolling and adaptive Liquid Glass work kept.",
+  "notes": "Restores the Liquid Glass frost effect that 5.5.3 dropped on reduced-quality devices. Includes the 5.5.3 playback auto-advance fix and the one-time rating prompt.",
   "assets": [
     {
-      "name": "VoidWave-v5.5.3-universal.apk",
-      "url": "https://abhinavzmp.bond/voidwave/VoidWave-v5.5.3-universal.apk",
-      "size": 43698292,
-      "sha256": "847d3e2884ce96707c361629a05bcdc77bec9938b15a0fe8b534bdee1a2cd36a"
+      "name": "VoidWave-v5.5.4-universal.apk",
+      "url": "https://abhinavzmp.bond/voidwave/VoidWave-v5.5.4-universal.apk",
+      "size": 43698280,
+      "sha256": "e254d8ac4cc490bfaf5c96ee3dad0d07bb745fc803e00f3375caeb4fc2ced730"
     }
   ]
 }

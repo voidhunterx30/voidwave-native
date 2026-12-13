@@ -180,15 +180,9 @@ fun rememberBackdrop(color: Color): LayerBackdrop? =
  * frame. That capture is what made the mini player, nav bar and headers expensive
  * on 4-6 GB phones; the gradient keeps the liquid-glass language without it.
  */
-// The library's CanvasBackdrop type is internal, so static backdrops are
-// recognised by identity instead. Weak keys: a backdrop that leaves composition
-// must not be kept alive. Backdrop does not override equals, so this is identity.
-private val staticGlassBackdrops: MutableMap<Backdrop, Unit> =
-    java.util.Collections.synchronizedMap(java.util.WeakHashMap())
-
-/** True when [backdrop] is the fixed gradient from [rememberStaticGlassBackdrop]. */
-internal fun isStaticGlassBackdrop(backdrop: Backdrop): Boolean =
-    staticGlassBackdrops.containsKey(backdrop)
+// The library's CanvasBackdrop type is internal, so the static backdrop is
+// built through rememberCanvasBackdrop and shared by every reduced-quality
+// surface instead of re-recording the screen each frame.
 
 @Composable
 fun rememberStaticGlassBackdrop(): Backdrop {
@@ -205,7 +199,6 @@ fun rememberStaticGlassBackdrop(): Backdrop {
                 ),
             )
         }
-        remember(backdrop) { staticGlassBackdrops[backdrop] = Unit }
         backdrop
     }
 }
@@ -587,20 +580,15 @@ fun Modifier.drawInteractiveGlass(
                     contrast = GlassRecipe.CONTRAST,
                     saturation = GlassRecipe.SATURATION,
                 )
-                // A static gradient (the reduced-quality stand-in) is already smooth:
-                // blurring it changes nothing visible but still costs a full render pass
-                // on every redraw. Keep the pass only for live captured content.
-                if (!isStaticGlassBackdrop(backdrop)) {
-                    blur(
-                        (
-                            if (l > 0f) {
-                                lerp(baseBlur.dp.toPx(), brightBlur.dp.toPx(), l)
-                            } else {
-                                lerp(baseBlur.dp.toPx(), darkBlur.dp.toPx(), -l)
-                            }
-                        ) * blurScale + if (reducedEffects) 0f else GlassRecipe.PRESS_BLUR_DP.dp.toPx() * press,
-                    )
-                }
+                blur(
+                    (
+                        if (l > 0f) {
+                            lerp(baseBlur.dp.toPx(), brightBlur.dp.toPx(), l)
+                        } else {
+                            lerp(baseBlur.dp.toPx(), darkBlur.dp.toPx(), -l)
+                        }
+                    ) * blurScale + if (reducedEffects) 0f else GlassRecipe.PRESS_BLUR_DP.dp.toPx() * press,
+                )
                 if (!reducedEffects) {
                     lens(
                         size.minDimension / GlassRecipe.LENS_DIVISOR +
@@ -690,12 +678,9 @@ fun Modifier.headerLiquidGlass(
                 contrast = 1f,
                 saturation = HeaderGlassRecipe.SATURATION,
             )
-            // Static gradient stand-in: nothing to blur, so skip the render pass.
-            if (!isStaticGlassBackdrop(backdrop)) {
-                blur(
-                    (if (reduced) HeaderGlassRecipe.REDUCED_BLUR_DP else HeaderGlassRecipe.BLUR_DP).dp.toPx(),
-                )
-            }
+            blur(
+                (if (reduced) HeaderGlassRecipe.REDUCED_BLUR_DP else HeaderGlassRecipe.BLUR_DP).dp.toPx(),
+            )
             if (!reduced) {
                 lens(
                     HeaderGlassRecipe.LENS_HEIGHT_DP.dp.toPx().coerceAtMost(size.minDimension / 3f),
