@@ -8,17 +8,17 @@ A ready-to-edit copy lives at [voidwave-update.json.example](voidwave-update.jso
 
 ```json
 {
-  "version": "5.5.4",
-  "title": "VoidWave 5.5.4",
-  "published_at": "2026-12-13T10:30:00Z",
+  "version": "5.5.5",
+  "title": "VoidWave 5.5.5",
+  "published_at": "2026-12-13T16:30:00Z",
   "page_url": "https://abhinavzmp.bond/#projects",
-  "notes": "Restores the Liquid Glass frost effect that 5.5.3 dropped on reduced-quality devices. Includes the 5.5.3 playback auto-advance fix and the one-time rating prompt.",
+  "notes": "Adds the in-app Admin screen (Settings → About → Admin): unlock with the admin name to see site visitors and send or clear the site notification. Keeps the restored Liquid Glass blur, the playback auto-advance fix and the one-time rating prompt.",
   "assets": [
     {
-      "name": "VoidWave-v5.5.4-universal.apk",
-      "url": "https://abhinavzmp.bond/voidwave/VoidWave-v5.5.4-universal.apk",
-      "size": 43698280,
-      "sha256": "e254d8ac4cc490bfaf5c96ee3dad0d07bb745fc803e00f3375caeb4fc2ced730"
+      "name": "VoidWave-v5.5.5-universal.apk",
+      "url": "https://abhinavzmp.bond/voidwave/VoidWave-v5.5.5-universal.apk",
+      "size": 43764646,
+      "sha256": "1eb2dbdb20c912a8e0e535df5f39d154b0b8a59b1b7fe7e3b16c39c318fed2f9"
     }
   ]
 }
