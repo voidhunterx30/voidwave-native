@@ -451,6 +451,15 @@ private fun RootNavHost(navController: NavHostController) {
                     onOpenSpotifyTokenImport = { navController.navigate(Screen.SpotifyTokenImport.route) },
                     onOpenExternalImport = { navController.navigate(Screen.ExternalPlaylistImport.route) },
                     onOpenJam = { navController.navigate(Screen.Jam.createRoute()) },
+                    onOpenAdmin = { navController.navigate(Screen.Admin.route) },
+                )
+            }
+        }
+
+        composable(Screen.Admin.route) { backStackEntry ->
+            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
+                com.lastwave.app.ui.admin.AdminScreen(
+                    onBack = { navController.safePopBackStack(backStackEntry) },
                 )
             }
         }

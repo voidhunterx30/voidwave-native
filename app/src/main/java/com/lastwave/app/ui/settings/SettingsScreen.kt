@@ -488,6 +488,7 @@ fun SettingsScreen(
     onOpenSpotifyLogin: () -> Unit = {},
     onOpenSpotifyTokenImport: () -> Unit = {},
     onOpenJam: () -> Unit = {},
+    onOpenAdmin: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
     jamViewModel: LastWaveJamViewModel = hiltViewModel(),
 ) {
@@ -2689,7 +2690,7 @@ fun SettingsScreen(
                         item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionLabel(stringResource(R.string.settings_section_about))
-                    SettingsGroup(rowCount = 4) { index, position ->
+                    SettingsGroup(rowCount = 5) { index, position ->
                         when (index) {
                             0 -> SettingsActionCard(
                                 icon = Icons.Rounded.Public,
@@ -2753,6 +2754,16 @@ fun SettingsScreen(
                                 onClick = { viewModel.exportDiagnostics() },
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "about.diagnostics"),
+                            )
+                            4 -> SettingsActionCard(
+                                icon = Icons.Rounded.Key,
+                                iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                title = stringResource(R.string.settings_admin),
+                                subtitle = stringResource(R.string.settings_admin_sub),
+                                onClick = onOpenAdmin,
+                                position = position,
+                                isHighlighted = (highlightedSettingId == "about.admin"),
                             )
                         }
                     }
