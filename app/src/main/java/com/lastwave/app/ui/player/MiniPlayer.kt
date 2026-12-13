@@ -853,14 +853,19 @@ internal fun MiniPlayer(
 @Composable
 internal fun MiniPlayerProgress(progressState: StateFlow<PlaybackProgressState>) {
     val progressFractionState = remember { mutableFloatStateOf(0f) }
+    // Each update re-records the glass card around this line (~30 ms of GPU), which a
+    // 4-6 GB phone cannot absorb while scrolling. Constrained devices step slower;
+    // seeks and track changes (large jumps) still update immediately.
+    val context = LocalContext.current
+    val progressStepMs = remember(context) {
+        if (com.lastwave.app.util.DevicePerformance.isMemoryConstrained(context)) 5_000L else 1_000L
+    }
     LaunchedEffect(progressState) {
-        // Each update re-renders every glass blur on screen (~30 ms of GPU), so normal
-        // playback moves the line once a second; seeks and track changes still jump at once.
         var lastStepMs = 0L
         progressState.collect { s ->
             val p = if (s.durationMs > 0) s.positionMs.toFloat() / s.durationMs else 0f
             val now = android.os.SystemClock.uptimeMillis()
-            if (now - lastStepMs >= 1_000L || abs(p - progressFractionState.floatValue) > 0.02f) {
+            if (now - lastStepMs >= progressStepMs || abs(p - progressFractionState.floatValue) > 0.02f) {
                 progressFractionState.floatValue = p
                 lastStepMs = now
             }

@@ -112,6 +112,82 @@ class PureRadioQueueTest {
     }
 
     @Test
+    fun radioFilter_removesSeedUnderMarketingSuffixAndCreditList() {
+        val seed = createTrack("seed_video", "Kesariya", "Arijit Singh")
+
+        // YouTube radio commonly answers with the same recording under the
+        // official-video upload and the full credit list as the artist.
+        val filtered = PureRadioQueue.filterStrictYtmRadioBatch(
+            incomingTracks = listOf(
+                createTrack("official_video", "Kesariya (Official Video)", "Arijit Singh, Pritam, Amitabh Bhattacharya"),
+                createTrack("lyric_video", "Kesariya - Lyric Video", "Arijit Singh - Topic"),
+                createTrack("next_song", "Deva Deva", "Arijit Singh, Pritam"),
+            ),
+            existingVideoIds = setOf("seed_video"),
+            existingKeys = setOf(PureRadioQueue.queueKey(seed)),
+            existingSongKeys = setOf(PureRadioQueue.normalizedSongKey(seed.title, seed.artist)),
+            recentVideoIds = emptySet(),
+            recentKeys = emptySet(),
+            seedVideoId = "seed_video",
+            seedSongKey = PureRadioQueue.normalizedSongKey(seed.title, seed.artist),
+        )
+
+        assertEquals(listOf("next_song"), filtered.map { it.videoId })
+    }
+
+    @Test
+    fun isSameSong_ignoresTopicAndQualifiersButKeepsDifferentTitles() {
+        assertTrue(
+            PureRadioQueue.isSameSong(
+                "Tum Hi Ho - Official Audio",
+                "Arijit Singh - Topic",
+                "Tum Hi Ho",
+                "Arijit Singh, Mithoon",
+            ),
+        )
+        assertFalse(
+            PureRadioQueue.isSameSong("Kesariya", "Arijit Singh", "Deva Deva", "Arijit Singh"),
+        )
+        assertFalse(
+            PureRadioQueue.isSameSong("Intro (Part 1)", "Artist", "Intro (Part 2)", "Artist"),
+        )
+    }
+
+    @Test
+    fun radioFilter_removesVariantsOfQueuedSongsNotOnlyTheSeed() {
+        // The seed can be a different song by the time a later page arrives;
+        // radio still must not hand back a variant of anything already queued.
+        val seed = createTrack("seed_video", "Deva Deva", "Arijit Singh")
+        val queuedOld = createTrack("old_video", "Tum Hi Ho", "Arijit Singh")
+
+        val filtered = PureRadioQueue.filterStrictYtmRadioBatch(
+            incomingTracks = listOf(
+                createTrack(
+                    "tum_hi_ho_official",
+                    "Tum Hi Ho (From \"Aashiqui 2\")",
+                    "Arijit Singh, Mithoon",
+                ),
+                createTrack("fresh_song", "Kesariya", "Arijit Singh, Pritam"),
+            ),
+            existingVideoIds = setOf("seed_video", "old_video"),
+            existingKeys = setOf(
+                PureRadioQueue.queueKey(seed),
+                PureRadioQueue.queueKey(queuedOld),
+            ),
+            existingSongKeys = setOf(
+                PureRadioQueue.normalizedSongKey(seed.title, seed.artist),
+                PureRadioQueue.normalizedSongKey(queuedOld.title, queuedOld.artist),
+            ),
+            recentVideoIds = emptySet(),
+            recentKeys = emptySet(),
+            seedVideoId = "seed_video",
+            seedSongKey = PureRadioQueue.normalizedSongKey(seed.title, seed.artist),
+        )
+
+        assertEquals(listOf("fresh_song"), filtered.map { it.videoId })
+    }
+
+    @Test
     fun explicitExclusionsKeepAudioAndVideoCounterpartsOutWhenHistoryIsRelaxed() {
         val excluded = PureRadioQueue.normalizedSongKey(" Smooth  Operator ", " SADE ")
         val incoming = listOf(

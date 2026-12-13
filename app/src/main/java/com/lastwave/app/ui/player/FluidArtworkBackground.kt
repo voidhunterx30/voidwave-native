@@ -1,6 +1,5 @@
 package com.lastwave.app.ui.player
 
-import android.app.ActivityManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
@@ -333,10 +332,7 @@ fun isFluidSupported(): Boolean {
     if (view.isInEditMode) return false
     if (!view.isHardwareAccelerated) return false
 
-    val activityManager = remember(context) {
-        runCatching { context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager }.getOrNull()
-    }
-    if (activityManager?.isLowRamDevice == true) {
+    if (com.lastwave.app.util.DevicePerformance.isMemoryConstrained(context)) {
         return false
     }
 

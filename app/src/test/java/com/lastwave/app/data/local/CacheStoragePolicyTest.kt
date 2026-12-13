@@ -15,7 +15,7 @@ class CacheStoragePolicyTest {
     fun imageCacheCanUseTheWholePoolWhileAudioGetsTheRemainder() {
         val expectedBytes = CacheStoragePolicy.DEFAULT_LIMIT_MB * CacheStoragePolicy.MEGABYTE_BYTES
 
-        assertEquals(expectedBytes, CacheStoragePolicy.imageCacheBytes(lowRamDevice = false))
+        assertEquals(expectedBytes, CacheStoragePolicy.imageCacheBytes(constrainedDevice = false))
         assertEquals(expectedBytes, CacheStoragePolicy.streamCacheLimitBytes())
     }
 
@@ -31,10 +31,10 @@ class CacheStoragePolicyTest {
     }
 
     @Test
-    fun lowRamImageBudgetIsCapped() {
+    fun constrainedImageBudgetIsCapped() {
         CacheStoragePolicy.setLimitMb(CacheStoragePolicy.MAX_LIMIT_MB)
 
-        assertEquals(96L * MEBIBYTE, CacheStoragePolicy.imageCacheBytes(lowRamDevice = true))
+        assertEquals(96L * MEBIBYTE, CacheStoragePolicy.imageCacheBytes(constrainedDevice = true))
     }
 
     private companion object {

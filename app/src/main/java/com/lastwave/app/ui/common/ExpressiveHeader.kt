@@ -41,14 +41,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.lastwave.app.ui.theme.Backdrop
+import com.lastwave.app.ui.theme.GlassEdge
+import com.lastwave.app.ui.theme.GlassQuality
+import com.lastwave.app.ui.theme.LocalGlassQuality
 import com.lastwave.app.ui.theme.LocalIsDarkTheme
 import com.lastwave.app.ui.theme.LocalLiquidGlass
-import com.lastwave.app.ui.theme.isLiquidGlassBackdropSupported
 import com.lastwave.app.ui.theme.headerLiquidGlass
-import com.lastwave.app.ui.theme.GlassEdge
 import com.lastwave.app.ui.theme.hideGlassEdgeRim
+import com.lastwave.app.ui.theme.isLiquidGlassBackdropSupported
 import com.lastwave.app.ui.theme.liquidGlassSource
 import com.lastwave.app.ui.theme.rememberLayerBackdrop
+import com.lastwave.app.ui.theme.rememberStaticGlassBackdrop
 
 /** Only the bottom corners are rounded (24dp) for smooth full-bleed top alignment. */
 private val HeaderShape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
@@ -97,13 +100,16 @@ fun ExpressiveHeader(
     val isTransparent = isCustomColor && containerColor == Color.Transparent
 
     // Local sibling backdrop so ExpressiveHeader is completely decoupled from
-    // parent captures and never triggers HWUI render recursion.
+    // parent captures and never triggers HWUI render recursion. Reduced glass
+    // samples a static gradient instead of allocating a live header layer.
+    val lightweightGlass = LocalGlassQuality.current == GlassQuality.REDUCED
     val headerBackdrop = rememberLayerBackdrop {
         drawRect(backgroundColor)
         drawContent()
     }
+    val staticHeaderBackdrop = rememberStaticGlassBackdrop()
 
-    val effectiveBackdrop = backdrop ?: headerBackdrop
+    val effectiveBackdrop = backdrop ?: if (lightweightGlass) staticHeaderBackdrop else headerBackdrop
     val useGlass = isGlass && !isCustomColor && effectiveBackdrop != null
 
     val resolvedContainerColor = when {
@@ -113,7 +119,7 @@ fun ExpressiveHeader(
     }
 
     Box(modifier.fillMaxWidth().zIndex(1f)) {
-        if (useGlass && backdrop == null && headerBackdrop != null) {
+        if (useGlass && backdrop == null && !lightweightGlass && headerBackdrop != null) {
             Box(
                 Modifier
                     .matchParentSize()

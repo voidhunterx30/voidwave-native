@@ -2,7 +2,7 @@
 
 ## Supported Versions
 
-Security fixes are provided for the latest stable release of LastWave.
+Security fixes are provided for the latest stable release of VoidWave.
 
 | Version | Supported          |
 | ------- | ------------------ |
@@ -11,13 +11,11 @@ Security fixes are provided for the latest stable release of LastWave.
 
 ## Reporting a Vulnerability
 
-If you discover a security vulnerability in LastWave, please report it privately rather than creating a public issue.
+If you discover a security vulnerability in VoidWave, please report it privately rather than creating a public issue.
 
 ### How to Report
-* Reach out privately to the maintainers on Telegram:
-  * Channel: https://t.me/clashprojects
-  * Discussion Group: https://t.me/clashdiscussion
-* Alternatively, submit a private security advisory through the GitHub repository.
+* Use the support page at https://abhinavzmp.bond/support/ and ask for a private channel.
+* Alternatively, submit a private security advisory through this repository.
 * Include:
   * Description of the vulnerability
   * Affected versions and components
@@ -29,4 +27,4 @@ If you discover a security vulnerability in LastWave, please report it privately
 * **Assessment & mitigation plan:** Within 5 business days.
 * **Public disclosure:** Coordinated after a patched release is published.
 
-Thank you for helping keep LastWave secure for all users.
+Thank you for helping keep VoidWave secure for all users.

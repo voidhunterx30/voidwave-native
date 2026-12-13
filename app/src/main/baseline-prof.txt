@@ -9442,7 +9442,6 @@ SPLcom/lastwave/app/data/local/MiscSettings;->getCrossfadeSeconds()I
 SPLcom/lastwave/app/data/local/MiscSettings;->getDownloadFolder()Ljava/lang/String;
 SPLcom/lastwave/app/data/local/MiscSettings;->getDynamicNowPlayingEnabled()Z
 SPLcom/lastwave/app/data/local/MiscSettings;->getEnabledHttpAddons()Ljava/util/List;
-SPLcom/lastwave/app/data/local/MiscSettings;->getHasDismissedJoinSupportPrompt()Z
 SPLcom/lastwave/app/data/local/MiscSettings;->getHiResStart()Lcom/lastwave/app/data/local/HiResStart;
 SPLcom/lastwave/app/data/local/MiscSettings;->getHiddenHomeSections()Ljava/util/Set;
 SPLcom/lastwave/app/data/local/MiscSettings;->getHomeSectionsOrder()Ljava/util/List;

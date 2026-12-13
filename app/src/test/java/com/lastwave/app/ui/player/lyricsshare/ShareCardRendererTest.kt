@@ -175,7 +175,8 @@ class ShareCardRendererTest {
         val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             textSize = 84f
         }
-        val contentWidth = 60
+        // Wide enough for the short line at 84px text; the long line still wraps.
+        val contentWidth = 400
 
         val shortText = "I feel"
         val shortLayout = ShareCardRenderer.createStaticLayout(shortText, paint, contentWidth, isRtl = false)

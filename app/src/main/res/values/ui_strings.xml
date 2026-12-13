@@ -65,7 +65,7 @@
     <string name="search_top_song" formatted="false">"TOP SONG"</string>
     <string name="set_usb_dac_volume_mode" formatted="false">"USB DAC Volume Mode"</string>
     <string name="search_user" formatted="false">"USER"</string>
-    <string name="set_about_sub">"v%1$s • Language, Community, Source code"</string>
+    <string name="set_about_sub">"v%1$s • Language, portfolio and support"</string>
     <string name="set_player_design">Playback Button Style</string>
     <string name="profile_picture_change">Change profile picture</string>
     <string name="player_minimize_video_to_16_9">Minimize video to 16:9</string>
@@ -121,21 +121,17 @@
     <string name="player_center" formatted="false">"Center"</string>
     <string name="set_change" formatted="false">"Change"</string>
     <string name="player_checking" formatted="false">"Checking"</string>
-    <string name="set_checking_github_releases" formatted="false">"Checking GitHub releases..."</string>
+    <string name="set_checking_updates" formatted="false">"Checking void.dev..."</string>
     <string name="player_choose_a_different_video" formatted="false">"Choose a different video"</string>
     <string name="player_choose_a_video" formatted="false">"Choose a video"</string>
     <string name="pl_choose" formatted="false">"Choose one or more playlists"</string>
     <string name="set_quality_hint" formatted="false">"Choose the preferred quality for this connection"</string>
     <string name="player_choose_video" formatted="false">"Choose video"</string>
-    <string name="profile_clashprojects_on_telegram" formatted="false">"@clashprojects on Telegram"</string>
-    <string name="profile_clashprojects_support" formatted="false">"ClashProjects Support"</string>
     <string name="player_close_video" formatted="false">"Close video"</string>
     <string name="player_close_video_show_album_art" formatted="false">"Close video, show album art"</string>
-    <string name="profile_community_and_discussions" formatted="false">"Community &amp; discussions"</string>
     <string name="set_connect_an_account_first" formatted="false">"Connect an account first"</string>
     <string name="set_account" formatted="false">"Connect Spotify Account"</string>
     <string name="mod_connect_sub" formatted="false">"Connect to your personal or custom Addon server URL"</string>
-    <string name="profile_connect_with_us" formatted="false">"Connect with us"</string>
     <string name="set_connected" formatted="false">"Connected"</string>
     <string name="set_connected_sp_dc" formatted="false">"Connected (sp_dc)"</string>
     <string name="set_connecting_to_last_fm" formatted="false">"Connecting to Last.fm…"</string>
@@ -170,7 +166,6 @@
     <string name="haptics_strong_pulses" formatted="false">"Full-strength pulses for bass drops."</string>
     <string name="player_fullscreen_lyrics" formatted="false">"Fullscreen lyrics"</string>
     <string name="profile_get_better_recommendations" formatted="false">"Get better recommendations"</string>
-    <string name="set_community_support_sub" formatted="false">"Get real-time assistance, report bugs, discover new releases, and connect directly with the developer community."</string>
     <string name="set_haptic_mode" formatted="false">"Haptic Mode"</string>
     <string name="haptics_usb_paused" formatted="false">"Haptics suspended while Bit-Perfect USB DAC bypass is active"</string>
     <string name="set_hardware" formatted="false">"Hardware"</string>
@@ -192,12 +187,10 @@
     <string name="player_pitch_sub" formatted="false">"Independent tempo and pitch stretch"</string>
     <string name="set_india" formatted="false">"India"</string>
     <string name="player_intensity" formatted="false">"Intensity"</string>
-    <string name="profile_join_support" formatted="false">"Join Support"</string>
-    <string name="set_sync_library_sub" formatted="false">"Keep your YT Music library in sync with LastWave"</string>
+    <string name="set_sync_library_sub" formatted="false">"Keep your YT Music library in sync with VoidWave"</string>
     <string name="player_kick_cue_value_ms">"KICK CUE +%1$sms"</string>
     <string name="auth_lastfm_password_privacy_sub" formatted="false">"Last.fm only allows scrobbling through a signed session, and the only way to get one without a browser is with your password. It\'s sent once, directly to Last.fm over HTTPS, and never stored."</string>
     <string name="set_sync_retry" formatted="false">"Last pass failed — will retry automatically"</string>
-    <string name="profile_lastwave_discord" formatted="false">"LastWave Discord"</string>
     <string name="haptics_vocals_sub" formatted="false">"Lead vocal phrasing · 300–3,200 Hz"</string>
     <string name="player_likely_match" formatted="false">" • likely match"</string>
     <string name="player_linked" formatted="false">"Linked"</string>
@@ -209,14 +202,10 @@
     <string name="player_lpf_20khz_open" formatted="false">"LPF: 20kHz Open"</string>
     <string name="player_lyrics_options" formatted="false">"Lyrics options"</string>
     <string name="common_lyrics_style" formatted="false">"Lyrics style"</string>
-    <string name="profile_material_you_apps" formatted="false">"Material You Apps"</string>
-    <string name="profile_material_you_channel" formatted="false">"Material You Channel"</string>
     <string name="player_minimize_to_player" formatted="false">"Minimize to Now Playing"</string>
-    <string name="set_more_from_us" formatted="false">"More from us"</string>
     <string name="common_music_haptics" formatted="false">"Music Haptics"</string>
     <string name="haptics_native_filters" formatted="false">"Native for whole song; DSP for filters"</string>
     <string name="profile_browser_hint" formatted="false">"No browser available to open link"</string>
-    <string name="profile_no_browser" formatted="false">"No browser or Telegram app available"</string>
     <string name="video_no_match_hint" formatted="false">"No likely matches found. Paste the exact YouTube link above."</string>
     <string name="pl_create_hint" formatted="false">"No playlists yet. Create your first playlist below."</string>
     <string name="profile_ok_thanks" formatted="false">"OK, thanks"</string>
@@ -290,7 +279,6 @@
     <string name="set_tap_to_download_new_version" formatted="false">"Tap to download new version"</string>
     <string name="set_tap_to_manage_session" formatted="false">"Tap to manage session"</string>
     <string name="player_tap_to_retry" formatted="false">"Tap to retry"</string>
-    <string name="profile_telegram_support" formatted="false">"Telegram Support"</string>
     <string name="player_tempo_and_pitch_linked" formatted="false">"Tempo &amp; pitch linked"</string>
     <string name="player_text_size" formatted="false">"Text size"</string>
     <string name="pl_merge_confirm">"This will merge %1$s playlist(s) from the local JSON file and reconnect automatic syncing."</string>
@@ -335,7 +323,7 @@
     <string name="addon_active_connected">Active and connected</string>
     <string name="addon_active_connected_info">Active and connected • %1$s</string>
     <string name="lyrics_contribute">Contribute lyrics</string>
-    <string name="lyrics_contribute_on">Share synced lyrics and song codes the app finds with LastWave Lyrics</string>
+    <string name="lyrics_contribute_on">Share synced lyrics and song codes the app finds with VoidWave Lyrics</string>
     <string name="lyrics_contribute_off">Nothing is shared</string>
     <string name="jiosaavn_enabled_sub">Enabled • native JioSaavn fallback</string>
     <string name="jiosaavn_disabled_sub">Disabled • JioSaavn will not be used</string>
@@ -351,7 +339,7 @@
     <string name="stats_import_title">ListenBrainz -&gt; Local data</string>
     <string name="stats_import_hint">Import your ListenBrainz listens directly into Local stats.</string>
     <string name="stats_empty">Your next listen starts the story</string>
-    <string name="stats_empty_local">Play music in LastWave, or save your ListenBrainz history from Settings -&gt; Scrobblers -&gt; ListenBrainz.</string>
+    <string name="stats_empty_local">Play music in VoidWave, or save your ListenBrainz history from Settings -&gt; Scrobblers -&gt; ListenBrainz.</string>
     <string name="stats_empty_remote">There are no dated listens in this range. Try All Time or choose another source.</string>
     <string name="stats_timeline">Listening timeline</string>
     <string name="stats_bar_hint">Tap a bar to see its value</string>

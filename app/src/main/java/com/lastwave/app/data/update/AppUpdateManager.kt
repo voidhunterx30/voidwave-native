@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import com.lastwave.app.BuildConfig
+import com.lastwave.app.VoidDevLinks
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -43,7 +44,7 @@ data class UpdateInfo(
     val downloadSizeBytes: Long = 0L,
     /** The in-app update dialog is open (on launch, or from Settings / the banner). */
     val showDialog: Boolean = false,
-    /** GitHub's "sha256:<hex>" for the chosen APK; null means the in-app install is unavailable. */
+    /** "sha256:<hex>" for the chosen APK; null means the in-app install is unavailable. */
     val downloadDigest: String? = null,
     /** 0..100 while the APK downloads inside the app, null otherwise. */
     val downloadProgress: Int? = null,
@@ -126,9 +127,9 @@ class AppUpdateManager @Inject constructor(
             }
             try {
                 val request = Request.Builder()
-                    .url("https://api.github.com/repos/Clash-Projects/LastWave-native/releases/latest")
-                    .header("Accept", "application/vnd.github.v3+json")
-                    .header("User-Agent", "LastWave-Android")
+                    .url(VoidDevLinks.UPDATE_MANIFEST_URL)
+                    .header("Accept", "application/json")
+                    .header("User-Agent", "VoidWave-Native")
                     .build()
 
                 val response = withContext(Dispatchers.IO) {
@@ -148,26 +149,41 @@ class AppUpdateManager @Inject constructor(
 
                 val body = response.body?.string().orEmpty()
                 val json = JSONObject(body)
-                val tagName = json.optString("tag_name", "")
-                val releaseUrl = json.optString("html_url", "https://github.com/Clash-Projects/LastWave-native/releases")
-                val releaseNotes = json.optString("body", "")
-                val releaseTitle = json.optString("name", "")
-                val publishedAt = json.optString("published_at", "")
+                val tagName = json.optString("version")
+                    .ifBlank { json.optString("tag_name") }
+                    .ifBlank { json.optString("tag") }
+                check(tagName.isNotBlank()) { "update manifest has no version" }
+                val releaseUrl = json.optString("page_url")
+                    .ifBlank { json.optString("release_url") }
+                    .ifBlank { VoidDevLinks.UPDATE_PAGE_URL }
+                val releaseNotes = json.optString("notes")
+                    .ifBlank { json.optString("release_notes") }
+                    .ifBlank { json.optString("body") }
+                val releaseTitle = json.optString("title")
+                    .ifBlank { json.optString("name") }
+                val publishedAt = json.optString("published_at")
 
                 val apkAssets = mutableListOf<ReleaseAsset>()
                 val assets = json.optJSONArray("assets")
                 if (assets != null) {
                     for (i in 0 until assets.length()) {
                         val asset = assets.optJSONObject(i) ?: continue
-                        val name = asset.optString("name", "").trim()
-                        val download = asset.optString("browser_download_url", "").trim()
+                        val name = asset.optString("name").trim()
+                        val download = asset.optString("url")
+                            .ifBlank { asset.optString("download_url") }
+                            .ifBlank { asset.optString("browser_download_url") }
+                            .trim()
                         if (name.endsWith(".apk", ignoreCase = true) && download.isNotBlank()) {
+                            val sha = asset.optString("sha256").trim()
+                            val digest = asset.optString("digest").ifBlank {
+                                if (sha.matches(Regex("[0-9a-fA-F]{64}"))) "sha256:$sha" else ""
+                            }
                             apkAssets.add(
                                 ReleaseAsset(
                                     name = name,
-                                    downloadUrl = download,
+                                    downloadUrl = resolveAssetUrl(download),
                                     sizeBytes = asset.optLong("size", 0L),
-                                    digest = if (asset.isNull("digest")) null else asset.optString("digest"),
+                                    digest = digest.takeIf { it.isNotBlank() },
                                 ),
                             )
                         }
@@ -241,10 +257,10 @@ class AppUpdateManager @Inject constructor(
 
     fun hideDialog() = _updateInfo.update { it.copy(showDialog = false) }
 
-    /** The release page, for the dialog's GitHub button. */
+    /** The void.dev release page, for the dialog's "Release page" button. */
     fun openReleasePage(context: Context) {
         val targetUrl = _updateInfo.value.releaseUrl.ifBlank {
-            "https://github.com/Clash-Projects/LastWave-native/releases"
+            VoidDevLinks.UPDATE_PAGE_URL
         }
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(targetUrl)).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -259,8 +275,8 @@ class AppUpdateManager @Inject constructor(
     @Volatile private var downloadedApk: File? = null
 
     /**
-     * Update now, as in Metrolist: downloads this build's APK inside the app, checks it against
-     * GitHub's SHA-256 and our package name, then hands it to the system installer.
+     * Downloads this build's APK inside the app, checks it against the manifest's
+     * SHA-256 and our package name, then hands it to the system installer.
      * A release without a digest (or without an APK for this build) falls back to the browser.
      */
     fun startUpdate(context: Context) {
@@ -271,7 +287,7 @@ class AppUpdateManager @Inject constructor(
         if (fileName == null || url.isNullOrBlank() || digest == null) return openDownload(context)
         // Before Android 8 unknown sources is a global setting the installer prompt checks itself.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
-            _updateInfo.update { it.copy(installError = "Allow LastWave to install apps, then tap Update again") }
+            _updateInfo.update { it.copy(installError = "Allow VoidWave to install apps, then tap Update again") }
             runCatching {
                 context.startActivity(
                     Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
@@ -313,7 +329,7 @@ class AppUpdateManager @Inject constructor(
         dir.listFiles()?.forEach(File::delete)
         val partial = File(dir, "$fileName.part")
         val output = File(dir, fileName)
-        val request = Request.Builder().url(url).header("User-Agent", "LastWave-Android").build()
+        val request = Request.Builder().url(url).header("User-Agent", "VoidWave-Native").build()
         val call = okHttpClient.newCall(request).also { activeDownload = it }
         call.execute().use { response ->
             check(response.isSuccessful) { "HTTP ${response.code}" }
@@ -417,6 +433,16 @@ class AppUpdateManager @Inject constructor(
         } catch (_: Exception) { }
     }
 
+    /** Manifests may list `/voidwave/app.apk`; resolve it against the manifest host. */
+    private fun resolveAssetUrl(url: String): String {
+        if (url.startsWith("http://", ignoreCase = true) || url.startsWith("https://", ignoreCase = true)) {
+            return url
+        }
+        return runCatching {
+            java.net.URI(VoidDevLinks.UPDATE_MANIFEST_URL).resolve(url).toString()
+        }.getOrDefault(url)
+    }
+
     fun isNewerVersion(remote: String, local: String): Boolean {
         if (remote.isBlank() || local.isBlank()) return false
         val cleanRemote = remote.removePrefix("v").removePrefix("V").substringBefore("-")
@@ -439,7 +465,7 @@ class AppUpdateManager @Inject constructor(
     companion object {
         private const val MIN_FREE_SPACE_BYTES = 16L * 1024 * 1024
 
-        /** [digest] is GitHub's asset digest, "sha256:<64 hex>". Anything else never matches. */
+        /** [digest] is the manifest's "sha256:<64 hex>". Anything else never matches. */
         fun digestMatches(file: File, digest: String): Boolean {
             val expected = digest.takeIf { it.matches(Regex("sha256:[0-9a-fA-F]{64}")) }
                 ?.removePrefix("sha256:") ?: return false

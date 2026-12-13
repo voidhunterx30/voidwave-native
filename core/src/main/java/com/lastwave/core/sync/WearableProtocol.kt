@@ -120,7 +120,7 @@ data class WearPlaylistItem(
     val trackCount: Int = 0,
     val contentVersion: Int = 0,
     val isRadio: Boolean = false,
-    val source: String = "LastWave",
+    val source: String = "VoidWave",
     val remotePlaylistId: String? = null,
 )
 
@@ -211,7 +211,7 @@ fun WearPlaylistsPayload.forWearTransport(): WearPlaylistsPayload {
     if (Json.encodeToString(bounded).toByteArray(Charsets.UTF_8).size <= 90_000) return bounded
     return bounded.copy(playlists = bounded.playlists.map {
         it.copy(title = it.title.take(80), subtitle = it.subtitle.take(40), artworkUrl = it.artworkUrl?.let { _ -> "wear-art:${it.id}" },
-            remotePlaylistId = null, source = "LastWave")
+            remotePlaylistId = null, source = "VoidWave")
     })
 }
 

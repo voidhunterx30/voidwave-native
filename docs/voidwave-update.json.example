@@ -1,0 +1,15 @@
+{
+  "version": "5.5.2",
+  "title": "VoidWave 5.5.2",
+  "published_at": "2026-12-12T08:30:00Z",
+  "page_url": "https://abhinavzmp.bond/#projects",
+  "notes": "Performance update: adaptive Liquid Glass (full live glass on 8 GB+, lightweight static glass on 4-6 GB), smoother Home feed scrolling with the mini player visible, cached artwork and masking work, plus a leaner R8 release build.",
+  "assets": [
+    {
+      "name": "VoidWave-v5.5.2-universal.apk",
+      "url": "https://abhinavzmp.bond/voidwave/VoidWave-v5.5.2-universal.apk",
+      "size": 43695703,
+      "sha256": "da79431c25bd11ebef1ace180505029de28378c2d0ee818856a0020de01f53bc"
+    }
+  ]
+}

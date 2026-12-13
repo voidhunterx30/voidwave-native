@@ -1,67 +1,31 @@
 <div align="center">
 
-<img src="assets/LastWave_banner_v2_1440p.png" alt="LastWave Banner" width="100%" style="border-radius: 16px;" />
+<img src="assets/lastwave_logo.png" alt="VoidWave" width="120" />
 
-<h1>LastWave</h1>
+<h1>VoidWave</h1>
 
-**Simple Android YouTube Music client with Material UI, Liquid Glass, Bit-Perfect playback, Automix, Lossless addons & advanced audiophile features.**
+**A fast, native YouTube Music client for Android with Material 3 Expressive, Liquid Glass, bit-perfect playback, Automix and audiophile tools.**
+
+Made by **[void.dev](https://abhinavzmp.bond/)**.
 
 <br/>
 
 <p align="center">
-  <a href="https://t.me/clashprojects" target="_blank"><img src="docs/badges/btn_telegram_support.svg" alt="Telegram Support" height="42" /></a>
-  <a href="https://t.me/MaterialYouApp" target="_blank"><img src="docs/badges/btn_telegram_channel.svg" alt="Telegram Channel" height="42" /></a>
-  <a href="https://discord.gg/DmyM2p2fMe" target="_blank"><img src="docs/badges/btn_discord.svg" alt="Discord Community" height="42" /></a>
-</p>
-
-<p align="center">
-  <a href="https://trendshift.io/repositories/197973?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-197973" target="_blank" rel="noopener noreferrer">
-    <img src="https://trendshift.io/api/badge/trendshift/repositories/197973/daily?language=Kotlin" alt="Clash-Projects%2FLastWave-Native | Trendshift" width="250" height="55" />
-  </a>
-  &nbsp;
-  <a href="https://trendshift.io/repositories/197973?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-197973" target="_blank" rel="noopener noreferrer">
-    <img src="https://trendshift.io/api/badge/trendshift/repositories/197973/weekly?language=Kotlin" alt="Clash-Projects%2FLastWave-Native | Trendshift" width="250" height="55" />
-  </a>
-  &nbsp;
-  <a href="https://fmhy.net/mobile#youtube-music" target="_blank" rel="noopener noreferrer">
-    <img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/available/fmhy/cozy.svg" alt="Clash-Projects%2FLastWave-Native | FMHY" height="55" />
-  </a>
+  <a href="https://abhinavzmp.bond/">Website</a> ·
+  <a href="https://abhinavzmp.bond/#projects">Projects</a> ·
+  <a href="https://abhinavzmp.bond/support/">Support</a>
 </p>
 </div>
 
 ---
 
-## Sponsors
-
-<table align="center">
-  <tr>
-    <td align="center" width="300">
-      <a href="https://app.greptile.com/signup?ref=MTY0NjAxOjkxMmI2MWJhLTU4NTEtNDJjNS04NTcxLTRjNDQ2ZTk1ZGYwYQ==">
-        <img src="docs/badges/btn_greptile.svg" height="32" alt="Code Reviews By Greptile" />
-      </a>
-      <br />
-      <sub>Code Review</sub>
-    </td>
-    <td align="center" width="300">
-      <a href="https://crowdin.com/project/lastwave-native">
-        <img src="https://img.shields.io/badge/Crowdin-Localization-2E3340?style=for-the-badge&logo=crowdin&logoColor=white" height="32" alt="Crowdin" />
-      </a>
-      <br />
-      <sub>Community Localization</sub>
-    </td>
-  </tr>
-</table>
-
----
-
 ## Overview
 
-LastWave is a fast, native YouTube Music client for Android that looks great and sounds even better. Built with Material 3 Expressive and Liquid Glass UI, it gives you a clean, fluid design that adapts to your music.
+VoidWave is a native Android YouTube Music client built with Jetpack Compose. It pairs a fluid Liquid Glass interface with an Oboe-based audio pipeline, offline downloads, synced lyrics, scrobbling and Android Auto support.
 
-For audio lovers, LastWave packs Bit-Perfect USB DAC output, Lossless FLAC addon support, AutoEQ headphone presets with parametric EQ, smooth Automix transitions, Spotify Canvas & integration, and real-time synced lyrics, all in a lightweight app.
+The app keeps its technical package (`com.lastwave.app`), storage paths and Wear OS protocol IDs for update compatibility.
 
 ---
-
 
 ## Features
 
@@ -70,22 +34,22 @@ For audio lovers, LastWave packs Bit-Perfect USB DAC output, Lossless FLAC addon
     <td width="50%" valign="top">
 
 #### Playback
-- Stream any track or video from YouTube Music
-- Background playback with lockscreen & Android Auto controls
-- High-res audio downloads with embedded tags & `.lrc` lyrics
-- Download & cache for offline listening
-- Skip silence & sleep timer
+- Stream tracks and videos from YouTube Music
+- Background playback with lockscreen and Android Auto controls
+- High-res downloads with embedded tags and `.lrc` lyrics
+- Offline cache and downloads
+- Skip silence and sleep timer
 
 </td>
     <td width="50%" valign="top">
 
 #### Audio
-- Bit-Perfect USB DAC output (direct hardware bypass)
-- Lossless FLAC addon support (up to 24-bit Hi-Res)
-- 15-band Parametric Equalizer & AutoEQ headphone presets
-- Smart Automix transitions & smooth crossfade
-- Audio normalization (ReplayGain / LUFS)
-- Real-time tempo & pitch control
+- Bit-perfect USB DAC output
+- Lossless FLAC addon support
+- 15-band parametric EQ and AutoEQ presets
+- Automix transitions and crossfade
+- ReplayGain / LUFS normalization
+- Tempo and pitch control
 
 </td>
   </tr>
@@ -93,23 +57,22 @@ For audio lovers, LastWave packs Bit-Perfect USB DAC output, Lossless FLAC addon
     <td width="50%" valign="top">
 
 #### Lyrics & Discovery
-- Live millisecond-synchronized lyrics (LRCLIB)
-- Lyrics romanization for non-Latin scripts (Japanese, Korean, etc.)
-- Multi-language lyrics translation
-- Spotify Canvas & animated video backgrounds (Apple Music & Tidal)
-- Personalized quick picks, mood radios & genre discovery
-- Search songs, albums, artists, videos, and playlists
+- Millisecond-synced lyrics (LRCLIB and other providers)
+- Romanization and translation
+- Spotify Canvas and animated video backgrounds
+- Personalized quick picks, radios and genre discovery
+- Search songs, albums, artists, videos and playlists
 
 </td>
     <td width="50%" valign="top">
 
 #### Library & Account
-- Full library management & offline cached library
-- Spotify Integration (Account login, Liked Songs sync & deep links)
-- Import public playlists from Spotify & Apple Music
-- YouTube Music account login & bidirectional sync
-- Local & cloud playlists with custom reordering
-- Custom audio tag editing & cover art selection
+- Library management with an offline cache
+- Spotify login, Liked Songs sync and deep links
+- Playlist import from Spotify and Apple Music
+- YouTube Music login and bidirectional sync
+- Local and cloud playlists
+- Audio tag and cover art editing
 
 </td>
   </tr>
@@ -117,20 +80,20 @@ For audio lovers, LastWave packs Bit-Perfect USB DAC output, Lossless FLAC addon
     <td width="50%" valign="top">
 
 #### Social
-- Listen together with friends in real-time
-- Built-in Last.fm scrobbler with background tracking
-- Safe Discord Rich Presence with live album art
-- Export and share lyrics as aesthetic quote cards
+- Listen Together (Jam) sessions
+- Last.fm scrobbling
+- Discord Rich Presence
+- Lyrics share cards
 
 </td>
     <td width="50%" valign="top">
 
 #### Interface
-- Material 3 Expressive & Liquid Glass UI
-- Real-time backdrop refraction shaders
-- Dynamic Monet theming + 19 preset color palettes
-- Light, Dark, Pure Black (AMOLED), and Dynamic modes
-- Interactive home screen widgets & fluid tactile haptics
+- Material 3 Expressive and Liquid Glass
+- Dynamic color and preset palettes
+- Light, dark and pure-black themes
+- Home-screen widgets
+- Reduced effects on 4 GB devices
 
 </td>
   </tr>
@@ -138,136 +101,77 @@ For audio lovers, LastWave packs Bit-Perfect USB DAC output, Lossless FLAC addon
 
 ---
 
-
-
-## Getting Started
-
-### Installation
+## Installation
 
 | Channel | Source | Compatibility |
 |:---|:---|:---|
-| **Stable Release** | [GitHub Releases](https://github.com/Clash-Projects/LastWave-native/releases) | Recommended for all users • Android 7.0+ (API 24+) |
-| **Nightly Builds** | [GitHub Actions](https://github.com/Clash-Projects/LastWave-native/actions) | Latest automated builds with bleeding-edge features |
-| **Desktop App** | [LastWave-Desktop](https://github.com/Clash-Projects/LastWave-Desktop) | Official desktop client for Windows, macOS & Linux |
+| **Stable** | [void.dev](https://abhinavzmp.bond/#projects) | Android 10+ (API 29+) |
+| **Legacy build** | [void.dev](https://abhinavzmp.bond/#projects) | Android 7+ (API 24+) |
 
-### Quick Setup
+In-app updates read a static manifest at `https://abhinavzmp.bond/voidwave/update.json`.
+The format is documented in [docs/voidwave-update-manifest.md](docs/voidwave-update-manifest.md).
+
+### Quick setup
 
 1. Install the APK on your Android device.
-2. *(Optional)* Navigate to **Settings → Audio** to configure:
-   - **Bit-Perfect Output:** Enable exclusive USB DAC mode for bit-perfect audio.
-   - **AutoEQ Presets:** Search for your headphones/IEMs to apply calibrated parametric EQ curves.
-   - **Lossless Addons:** Enable the modular addon service for 24-bit Hi-Res FLAC playback.
-3. Start streaming music, listening to customized radios, and enjoying synced lyrics!
+2. Optionally open **Settings → Audio** to configure:
+   - **Bit-Perfect Output:** exclusive USB DAC mode.
+   - **AutoEQ Presets:** calibrated parametric EQ for your headphones or IEMs.
+   - **Lossless Addons:** modular 24-bit Hi-Res FLAC playback.
+3. Start listening.
 
 ---
 
-## Building from Source
+## Building from source
 
 ### Prerequisites
-- **JDK:** OpenJDK 17 or higher
-- **Android SDK:** API Level 34+ with CMake & Android NDK installed (for native audio C++ engine & USB driver)
+- **JDK:** OpenJDK 17 or newer
+- **Android SDK:** compileSdk 37 with CMake and the Android NDK
+- **Gradle:** use the included wrapper
 
-### Build Instructions
+### Build
 
 ```bash
-# Clone the repository
-git clone https://github.com/Clash-Projects/LastWave-native.git
-cd LastWave-native
+# Debug APK
+./gradlew assembleDebug
+# app/build/outputs/apk/debug/app-debug.apk
 
-# Build the release APK
+# Release APK (signing must be configured)
 ./gradlew assembleRelease
-
-# The generated APK will be at:
-# app/build/outputs/apk/release/app-release-unsigned.apk
+# app/build/outputs/apk/release/app-release.apk
 ```
 
-> [!TIP]
-> For local development and debugging, run `./gradlew assembleDebug` or install directly to a connected device via `./gradlew installDebug`.
+For local testing on a connected device:
+
+```bash
+./gradlew installDebug
+```
+
+Release signing reads `RELEASE_STORE_FILE`, `RELEASE_KEY_ALIAS`, `RELEASE_STORE_PASSWORD`
+and `RELEASE_KEY_PASSWORD`; without them the release build is unsigned.
 
 ---
 
-## Support the Project
+## Support
 
-If LastWave has been useful to you, consider supporting its development.
-
-<div align="left">
-  <table style="margin: 0 auto; border-collapse: collapse; border: none;">
-    <tr>
-      <td align="center" style="padding: 15px; border: none;">
-        <a href="https://buymeacoffee.com/ajisth" target="_blank" style="text-decoration:none;"><img src="docs/badges/bmac.png" alt="Buy Me A Coffee" width="140" style="border-radius: 12px; box-shadow: 0 8px 16px rgba(0,0,0,0.2);"/></a>
-      </td>
-      <td align="center" style="padding: 15px; border: none;">
-        <a href="https://buymeachai.ezee.li/ajisth69" target="_blank" style="text-decoration:none;"><img src="docs/badges/upi.png" alt="UPI (Buy Me A Chai)" width="140" style="border-radius: 12px; box-shadow: 0 8px 16px rgba(0,0,0,0.2);"/></a>
-      </td>
-      <td align="center" style="padding: 15px; border: none;">
-        <a href="https://github.com/sponsors/ajisth69" target="_blank" style="text-decoration:none;"><img src="docs/badges/github_sponsors.svg" alt="GitHub Sponsors" width="140" style="border-radius: 12px; box-shadow: 0 8px 16px rgba(0,0,0,0.2);"/></a>
-      </td>
-    </tr>
-  </table>
-</div>
-
-
+- Website: [abhinavzmp.bond](https://abhinavzmp.bond/)
+- Projects: [abhinavzmp.bond/#projects](https://abhinavzmp.bond/#projects)
+- Support: [abhinavzmp.bond/support](https://abhinavzmp.bond/support/)
 
 ---
-
 
 ## Acknowledgements
 
-LastWave is made possible thanks to these open-source projects:
-
-- **[Metrolist](https://github.com/MetrolistGroup/Metrolist)** — InnerTubeX & stream resolving
-- **[SimpMusic](https://github.com/maxrave-dev/SimpMusic)** — Canvas extraction & Liquid Glass inspiration
-- **[InnerTune](https://github.com/z-huang/InnerTune)** — InnerTube extraction architecture
-- **[Decent USB Audio Driver](https://github.com/silva96/decent-usb-audio-driver)** — Bit-perfect direct USB DAC audio engine
-- **[AutoEQ](https://github.com/jaakkopasanen/AutoEq)** — Headphone & IEM frequency-response calibration targets
-- **[NewPipe](https://github.com/TeamNewPipe/NewPipeExtractor)** — Stream extraction & media URL resolving
-- **[SponsorBlock](https://sponsor.ajay.app/)** — Video segment detection for music video intro skit synchronization
-- **[LRCLIB](https://lrclib.net/)** — Real-time millisecond-synchronized lyrics database
-
-[Here are many more who helped us a lot, thankuuuuuuuuu >3333](docs/credits.md)
+VoidWave builds on open-source work including Metrolist, InnerTubeX, NewPipe
+Extractor, SimpMusic, AutoEQ, LRCLIB, libsoxr, Oboe and AndroidX Media3.
+See [docs/credits.md](docs/credits.md) for the full list.
 
 ---
-
-## Contributors
-
-LastWave wouldn't be possible without our incredible community of contributors. Thank you for making it better every day!
-
-<p align="center">
-  <a href="https://github.com/Clash-Projects/LastWave-Native/graphs/contributors">
-    <img src="https://contrib.rocks/image?repo=Clash-Projects/LastWave-Native" alt="Contributors" />
-  </a>
-</p>
-
----
-
-<h2 align="center">Translations</h2>
-
-<p align="center">
-  <a href="https://crowdin.com/project/lastwave-native">
-    <img src="https://lastwave-crowdin-badges.clashgram.workers.dev/badge.svg" alt="Translated" />
-  </a>
-</p>
-
-<p align="center">
-  We use <a href="https://crowdin.com/project/lastwave-native">Crowdin</a> to translate LastWave. <a href="https://crowdin.com/project/lastwave-native">Contribute a translation</a>.
-</p>
-
-<p align="center">
-  <a href="https://crowdin.com/project/lastwave-native">
-    <img src="https://lastwave-crowdin-badges.clashgram.workers.dev/chart.svg" alt="Translation Progress" />
-  </a>
-</p>
-
----
-
 
 ## Disclaimer
 
-LastWave is an open-source, non-commercial application developed strictly for educational and research purposes.
+VoidWave is a non-commercial application for educational and research purposes.
 
-- **No Affiliation:** This project is not affiliated with, funded, authorized, endorsed by, or in any way associated with Google LLC, YouTube, YouTube Music, Spotify, Apple Inc., Last.fm, or any of their subsidiaries.
-- **Content Delivery:** LastWave does not host, store on private servers, or distribute copyrighted media. All playback streams and metadata are resolved directly from public endpoints.
-- **Trademarks:** All product names, logos, trademarks, and registered trademarks belong to their respective owners.
-
-<!-- [![GitGem](https://gitgem.org/api/badge/github/Clash-Projects/LastWave-Native.svg)](https://gitgem.org/github/Clash-Projects/LastWave-Native) -->
-<a href="https://gitgem.org/github/Clash-Projects/LastWave-Native"><img src="https://gitgem.org/api/badge/github/Clash-Projects/LastWave-Native.svg" width="0" height="0" alt="" /></a>
+- **No affiliation:** not affiliated with, funded, authorized or endorsed by Google LLC, YouTube, YouTube Music, Spotify, Apple Inc., Last.fm or their subsidiaries.
+- **Content delivery:** the app does not host or distribute copyrighted media. Streams and metadata are resolved from public endpoints.
+- **Trademarks:** product names, logos and trademarks belong to their respective owners.

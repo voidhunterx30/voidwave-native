@@ -50,7 +50,7 @@ class SavedPlaylistDaoTest {
         val liked = SavedPlaylistEntity(
             id = 1L,
             title = "Liked Songs",
-            subtitle = "Songs you like in LastWave",
+            subtitle = "Songs you like in VoidWave",
             mode = "liked",
             tracksJson = bigTracksJson,
             createdAtMillis = 100L,

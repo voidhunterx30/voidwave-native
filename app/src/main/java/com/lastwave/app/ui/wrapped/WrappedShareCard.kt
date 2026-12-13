@@ -31,7 +31,7 @@ internal suspend fun shareWrappedCard(context: Context, layer: GraphicsLayer, ye
     val send = Intent(Intent.ACTION_SEND).apply {
         type = "image/png"
         putExtra(Intent.EXTRA_STREAM, uri)
-        putExtra(Intent.EXTRA_TEXT, "My $year Wrapped on LastWave")
+        putExtra(Intent.EXTRA_TEXT, "My $year Wrapped on VoidWave")
         clipData = ClipData.newRawUri(null, uri) // lets the share sheet show a preview
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }

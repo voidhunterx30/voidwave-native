@@ -57,6 +57,12 @@ fun ArtworkImage(
     artworkViewModel: ArtworkViewModel = LocalArtworkViewModel.current ?: hiltViewModel(),
 ) {
     val context = LocalContext.current
+    // Crossfades run an alpha animation per item while the list scrolls. On a
+    // constrained phone the artwork already lands mid-scroll; skip the extra
+    // per-row animation and draw it directly.
+    val skipCrossfade = remember(context) {
+        com.lastwave.app.util.DevicePerformance.isMemoryConstrained(context)
+    }
     val key = remember(name, artist) { ArtworkNormalizer.cacheKey(name, artist) }
     // Collect ONLY this row's slot of the shared resolved-map. Collecting the
     // whole map meant every resolution anywhere recomposed every visible
@@ -130,11 +136,11 @@ fun ArtworkImage(
     val retainedPainter = lastSuccessfulPainter
     Box(modifier = modifier, contentAlignment = alignment) {
         if (!requestUrl.isNullOrBlank()) {
-            val model = remember(requestUrl, decodeSizePx, transformations, context) {
+            val model = remember(requestUrl, decodeSizePx, transformations, context, skipCrossfade) {
                 val builder = ImageRequest.Builder(context)
                     .data(requestUrl)
                     .diskCacheKey(requestUrl)
-                    .crossfade(300)
+                if (!skipCrossfade) builder.crossfade(300)
                 if (decodeSizePx != null) builder.size(decodeSizePx)
                 if (transformations.isNotEmpty()) builder.transformations(transformations)
                 builder.build()

@@ -101,7 +101,7 @@ class WrappedRegressionUiTest {
 
         composeRule.mainClock.advanceTimeBy(2000)
         composeRule.waitForIdle()
-        composeRule.onNodeWithContentDescription("LastWave").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("VoidWave").assertIsDisplayed()
         composeRule.onNodeWithText("Every year has a soundtrack.").assertIsDisplayed()
         saveScreenshot("card01_frame_2s")
 
@@ -124,7 +124,7 @@ class WrappedRegressionUiTest {
         composeRule.onNodeWithContentDescription("1,284").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("312").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("198").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("LastWave").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("VoidWave").assertIsDisplayed()
         saveScreenshot("card02_listening_time")
     }
 
@@ -180,11 +180,11 @@ class WrappedRegressionUiTest {
             )
         }
 
-        composeRule.onNodeWithContentDescription("LastWave").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("VoidWave").assertIsDisplayed()
         for (slideIdx in 1..10) {
             composeRule.onNodeWithContentDescription("Slide $slideIdx").performClick()
             composeRule.waitForIdle()
-            composeRule.onNodeWithContentDescription("LastWave").assertIsDisplayed()
+            composeRule.onNodeWithContentDescription("VoidWave").assertIsDisplayed()
         }
 
         // Replay back to Card 01 from Card 10

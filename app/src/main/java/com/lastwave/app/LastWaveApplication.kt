@@ -1,7 +1,6 @@
 package com.lastwave.app
 
 import android.app.Application
-import android.app.ActivityManager
 import android.content.Context
 import android.os.SystemClock
 import coil.EventListener
@@ -212,8 +211,8 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
 
     @OptIn(ExperimentalCoilApi::class)
     override fun newImageLoader(): ImageLoader {
-        val lowRamDevice = runCatching {
-            (getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.isLowRamDevice == true
+        val constrainedDevice = runCatching {
+            com.lastwave.app.util.DevicePerformance.isMemoryConstrained(this)
         }.getOrDefault(false)
         val imageClient = try {
             okHttpClient.get().newBuilder()
@@ -221,10 +220,10 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
                 // Bound decode/network bursts: artwork hosts are shared by
                 // many visible rows, and 128 simultaneous responses can turn
                 // into a GC/decode storm on mobile CPUs.
-                maxRequests = if (lowRamDevice) 16 else 48
-                maxRequestsPerHost = if (lowRamDevice) 4 else 8
+                maxRequests = if (constrainedDevice) 16 else 48
+                maxRequestsPerHost = if (constrainedDevice) 4 else 8
             })
-            .connectionPool(okhttp3.ConnectionPool(if (lowRamDevice) 8 else 16, 5, java.util.concurrent.TimeUnit.MINUTES))
+            .connectionPool(okhttp3.ConnectionPool(if (constrainedDevice) 8 else 16, 5, java.util.concurrent.TimeUnit.MINUTES))
             .connectTimeout(8, java.util.concurrent.TimeUnit.SECONDS)
             .readTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
             .build()
@@ -240,7 +239,7 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
             .okHttpClient(imageClient)
             .memoryCache {
                 MemoryCache.Builder(this)
-                    .maxSizePercent(if (lowRamDevice) 0.08 else 0.18)
+                    .maxSizePercent(if (constrainedDevice) 0.08 else 0.18)
                     .build()
             }
             .diskCache {
@@ -252,7 +251,7 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
                     }
                 }.getOrDefault(CacheStoragePolicy.DEFAULT_LIMIT_MB)
                 CacheStoragePolicy.setLimitMb(cacheLimitMb)
-                val imageCacheLimitBytes = CacheStoragePolicy.imageCacheBytes(lowRamDevice)
+                val imageCacheLimitBytes = CacheStoragePolicy.imageCacheBytes(constrainedDevice)
                 DiskCache.Builder()
                     .directory(cacheDir.resolve("image_cache"))
                     .maxSizeBytes(imageCacheLimitBytes)

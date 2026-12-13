@@ -22,6 +22,57 @@ object PureRadioQueue {
         return "$cleanTitle|$cleanArtist"
     }
 
+    // YouTube radio answers with the seed again under a different upload:
+    // "Song", "Song (Official Video)", "Song - Lyric Video", and an artist
+    // string that appends the whole credit list ("A, B, C"). Exact matching
+    // missed every one of those, so the first "next" track was the song that
+    // had just finished. These helpers compare the parts that identify a song
+    // while ignoring marketing qualifiers and extra credits.
+    private val titleQualifiers = listOf(
+        "official", "video", "audio", "lyric", "visualizer", "visualiser",
+        "remaster", "full song", "full video", "from", "feat", "ft.", "hd", "4k", "8k",
+    )
+    private val bracketedQualifier = Regex("\\(([^)]*)\\)|\\[([^\\]]*)\\]")
+    private val nonWord = Regex("[^\\p{L}\\p{N}]+")
+
+    /** Title without qualifier brackets or a "- Official Video"-style suffix. */
+    fun coreTitle(raw: String): String {
+        var title = raw.normalizeTrackText().lowercase()
+        title = bracketedQualifier.replace(title) { match ->
+            val inner = match.groupValues[1].ifBlank { match.groupValues[2] }.lowercase()
+            if (titleQualifiers.any { inner.contains(it) }) " " else match.value
+        }
+        val dash = title.lastIndexOf(" - ")
+        if (dash > 0 && titleQualifiers.any { title.substring(dash + 3).contains(it) }) {
+            title = title.substring(0, dash)
+        }
+        return title.replace(nonWord, " ").normalizeTrackText()
+    }
+
+    private fun artistTokens(raw: String): Set<String> =
+        raw.normalizeTrackText().lowercase()
+            .replace(Regex("\\s+(&|x)\\s+"), ",")
+            .split(',')
+            .map { it.substringBefore(" feat").substringBefore(" ft.").trim() }
+            .map { it.removeSuffix(" - topic").trim() }
+            .filterTo(mutableSetOf()) { it.isNotBlank() && it != "various artists" }
+
+    /**
+     * True when two tracks are the same recording for radio purposes: the core
+     * titles match and at least one credited artist is shared. Used to keep the
+     * seed out of its own recommendations.
+     */
+    fun isSameSong(titleA: String, artistA: String, titleB: String, artistB: String): Boolean {
+        val coreA = coreTitle(titleA)
+        if (coreA.isBlank() || coreA != coreTitle(titleB)) return false
+        val artistsA = artistTokens(artistA)
+        val artistsB = artistTokens(artistB)
+        return artistsA.isEmpty() || artistsB.isEmpty() || artistsA.any(artistsB::contains)
+    }
+
+    fun isSameSong(a: PlayableTrack, b: PlayableTrack): Boolean =
+        isSameSong(a.title, a.artist, b.title, b.artist)
+
     /**
      * Stable queue key for identity and playback cache.
      */
@@ -55,6 +106,16 @@ object PureRadioQueue {
         val seenVideoIdsInBatch = mutableSetOf<String>()
         val seenKeysInBatch = mutableSetOf<String>()
         val seenSongKeysInBatch = mutableSetOf<String>()
+        val seedTitle = seedSongKey?.substringBefore('|')
+        val seedArtist = seedSongKey?.substringAfter('|', "") ?: ""
+        // Queue songs come back from radio under different uploads just like
+        // the seed does. Compare variants against every queued song, not only
+        // the seed, or a previously played track reappears a few songs later.
+        val existingSongs = existingSongKeys.mapNotNull { key ->
+            val separator = key.indexOf('|')
+            if (separator <= 0) null
+            else key.substring(0, separator) to key.substring(separator + 1)
+        }
 
         return incomingTracks.filter { track ->
             val vid = track.videoId?.takeIf(String::isNotBlank) ?: return@filter false
@@ -63,6 +124,8 @@ object PureRadioQueue {
             val key = queueKey(track)
             val songKey = normalizedSongKey(track.title, track.artist)
             if (songKey in excludedSongKeys || songKey == seedSongKey) return@filter false
+            if (seedTitle != null && isSameSong(track.title, track.artist, seedTitle, seedArtist)) return@filter false
+            if (existingSongs.any { (title, artist) -> isSameSong(track.title, track.artist, title, artist) }) return@filter false
 
             val isDuplicate = vid in existingVideoIds ||
                 vid in recentVideoIds ||

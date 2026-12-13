@@ -3,7 +3,6 @@
 package com.lastwave.app.ui.player
 
 import com.lastwave.app.data.local.SeekbarStyle
-import com.lastwave.app.ui.support.SupportPromptHost
 import com.lastwave.app.ui.player.automix.rememberAutoMixWaveforms
 import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -312,7 +311,10 @@ import com.lastwave.app.ui.theme.LocalLiquidGlassBackdrop
 import com.lastwave.app.ui.theme.LocalLiquidGlassOverlayBackdrop
 import com.lastwave.app.ui.theme.LiquidGlassPreset
 import com.lastwave.app.ui.theme.Backdrop
+import com.lastwave.app.ui.theme.GlassQuality
+import com.lastwave.app.ui.theme.LocalGlassQuality
 import com.lastwave.app.ui.theme.rememberLayerBackdrop
+import com.lastwave.app.ui.theme.rememberStaticGlassBackdrop
 import android.graphics.Bitmap
 import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -485,11 +487,17 @@ fun PlayerHost(
 
     // Sibling pattern: ONE backdrop capturing feed content,
     // consumed by the sibling MiniPlayer. Unconditional remember keeps composition stable.
+    // On reduced glass the card samples a static gradient instead: capturing the
+    // scrolling pager here made every scroll frame re-record the whole screen, twice
+    // (mini player + nav), which is where 4-6 GB devices dropped frames.
     val miniBackdropColor = MaterialTheme.colorScheme.background
-    val miniBackdrop = rememberLayerBackdrop {
+    val liveMiniBackdrop = rememberLayerBackdrop {
         drawRect(miniBackdropColor)
         drawContent()
     }
+    val staticMiniBackdrop = rememberStaticGlassBackdrop()
+    val lightweightGlass = LocalGlassQuality.current == GlassQuality.REDUCED
+    val miniBackdrop: Backdrop? = if (lightweightGlass) staticMiniBackdrop else liveMiniBackdrop
     val miniGlass = LocalLiquidGlass.current && isLiquidGlassBackdropSupported() && !webContentScreen
 
     // Player presentation (open / close): driven by sheet expansion progress (0..1).
@@ -560,7 +568,6 @@ fun PlayerHost(
     } else {
         14.dp
     }
-    SupportPromptHost(artworkVisible = expanded && currentTab == FullPlayerTab.NOW_PLAYING && !playerLyrics) {
     CompositionLocalProvider(
         LocalMusicPlayer provides viewModel.player,
         LocalAddToPlaylist provides requestAddToPlaylist,
@@ -594,7 +601,7 @@ fun PlayerHost(
                         }
                     },
             ) {
-                Box(Modifier.fillMaxSize().liquidGlassSource(if (miniGlass) miniBackdrop else null)) {
+                Box(Modifier.fillMaxSize().liquidGlassSource(if (miniGlass && !lightweightGlass) liveMiniBackdrop else null)) {
                     com.lastwave.app.ui.common.AmbientAnimationsGate(visible = { !contentCovered }) {
                         content()
                     }
@@ -625,8 +632,12 @@ fun PlayerHost(
                         .graphicsLayer {
                             val p = playerExpansion.value.coerceIn(0f, 1f)
                             alpha = (1f - p * 2.2f).coerceIn(0f, 1f)
-                            // Follow the morphing card's top edge as it rises.
-                            translationY = -(miniCardBounds?.top ?: 0f) * p
+                            // Follow the morphing card's top edge as it rises. Read the
+                            // bounds only while morphing: at rest this layer must not depend
+                            // on them, or every bounds update from the scroll-driven dock
+                            // animation re-records the mini player's glass. The p == 0
+                            // branch still assigns, since layer properties persist.
+                            translationY = if (p > 0f) -(miniCardBounds?.top ?: 0f) * p else 0f
                         }
                         .dockBesidePill(miniBottomPadding, chromeCollapse.progress),
                 )
@@ -781,7 +792,6 @@ fun PlayerHost(
                     .zIndex(100f),
             )
         }
-    }
     }
 }
 

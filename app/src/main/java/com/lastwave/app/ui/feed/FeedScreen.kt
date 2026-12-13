@@ -361,12 +361,19 @@ fun FeedScreen(
         // header a sibling on top of it (never inside it: no self-capture).
         // Without glass (or on the transparent Podcasts hero) the list keeps
         // starting below the header exactly as before.
+        // Reduced glass samples a static gradient instead of recording the list:
+        // same pane, rim and sheen, none of the per-frame viewport capture.
+        val lightweightGlass = com.lastwave.app.ui.theme.LocalGlassQuality.current ==
+            com.lastwave.app.ui.theme.GlassQuality.REDUCED
         val feedGlass = com.lastwave.app.ui.theme.isLiquidGlassBackdropSupported() && !isPodcastsActive
         val feedBackgroundColor = MaterialTheme.colorScheme.background
-        val feedBackdrop = com.lastwave.app.ui.theme.rememberLayerBackdrop {
+        val liveFeedBackdrop = com.lastwave.app.ui.theme.rememberLayerBackdrop {
             drawRect(feedBackgroundColor)
             drawContent()
         }
+        val staticFeedBackdrop = com.lastwave.app.ui.theme.rememberStaticGlassBackdrop()
+        val feedBackdrop: com.lastwave.app.ui.theme.Backdrop? =
+            if (lightweightGlass) staticFeedBackdrop else liveFeedBackdrop
         val useFeedGlass = feedGlass && feedBackdrop != null
         var topBarHeightPx by remember { androidx.compose.runtime.mutableIntStateOf(0) }
         val topBarHeight = with(androidx.compose.ui.platform.LocalDensity.current) { topBarHeightPx.toDp() }
@@ -399,8 +406,8 @@ fun FeedScreen(
                     .fillMaxSize()
                     .padding(top = if (useFeedGlass) 0.dp else topBarHeight)
                     .then(
-                        if (useFeedGlass && feedBackdrop != null) {
-                            Modifier.liquidGlassSource(feedBackdrop)
+                        if (useFeedGlass && !lightweightGlass) {
+                            Modifier.liquidGlassSource(liveFeedBackdrop)
                         } else {
                             Modifier
                         },
@@ -751,6 +758,9 @@ fun FeedScreen(
                 }
 
                 val hasAnyFeedSections = showSynthetic || allContainerKeys.isNotEmpty()
+                // Rebuilding two corner Paths on every scroll frame allocated on the
+                // draw path. The mask only changes with size/radius, so cache it.
+                val feedCornerMask = remember { FeedCornerMask() }
 
                 LazyColumn(
                     state = listState,
@@ -772,40 +782,7 @@ fun FeedScreen(
                                 .coerceAtMost((right - left) / 2f)
                                 .coerceAtMost(size.height - top)
                             if (radius <= 0f) return@drawWithContent
-                            val mask = feedBackgroundColor
-                            drawRect(mask, Offset.Zero, Size(left, top + radius))
-                            // No band above `top`: the content there is what the glass
-                            // header refracts. Masking it left the glass a flat bar.
-                            val topLeft = Path().apply {
-                                moveTo(left, top)
-                                lineTo(left, top + radius)
-                                arcTo(
-                                    Rect(left, top, left + 2f * radius, top + 2f * radius),
-                                    180f,
-                                    90f,
-                                    false,
-                                )
-                                close()
-                            }
-                            drawPath(topLeft, mask)
-                            // Right gutter and corner as ONE path. As a rect plus a
-                            // corner path they met along x = right, and the two
-                            // antialiased edges left a hairline of feed showing through.
-                            val topRight = Path().apply {
-                                moveTo(right, 0f)
-                                lineTo(size.width, 0f)
-                                lineTo(size.width, top + radius)
-                                lineTo(right, top + radius)
-                                arcTo(
-                                    Rect(right - 2f * radius, top, right, top + 2f * radius),
-                                    0f,
-                                    -90f,
-                                    false,
-                                )
-                                lineTo(right, top)
-                                close()
-                            }
-                            drawPath(topRight, mask)
+                            feedCornerMask.draw(this, left, right, top, radius, feedBackgroundColor)
                         },
                     contentPadding = PaddingValues(
                         bottom = FloatingNavDefaults.contentBottomPadding(),
@@ -1047,7 +1024,11 @@ fun FeedScreen(
                                                 }
                                             } else FeedMediaRow(
                                                 content = {
-                                                    itemsIndexed(discoveryTracks) { index, track ->
+                                                    itemsIndexed(
+                                                        discoveryTracks,
+                                                        key = { _, track -> "discover_${track.youtubeVideoIdOrNull() ?: track.key}" },
+                                                        contentType = { _, _ -> "discover_track" },
+                                                    ) { index, track ->
                                                         val playable = track.toPlayableTrack()
                                                         FeedMediaCard(
                                                             title = track.name,
@@ -1173,7 +1154,11 @@ fun FeedScreen(
                                                 )
                                                 FeedMediaRow(
                                                     content = {
-                                                        itemsIndexed(section.items) { index, track ->
+                                                        itemsIndexed(
+                                                            section.items,
+                                                            key = { index, track -> "byl_${track.videoId.ifBlank { "${track.title}|${track.artist}|$index" }}" },
+                                                            contentType = { _, _ -> "byl_track" },
+                                                        ) { index, track ->
                                                             FeedMediaCard(
                                                                 title = track.title,
                                                                 subtitle = ArtistHelper.primaryArtist(track.artist),
@@ -1213,7 +1198,11 @@ fun FeedScreen(
                                             )
                                             FeedMediaRow(
                                                 content = {
-                                                    itemsIndexed(state.feedData.freshFinds) { index, track ->
+                                                    itemsIndexed(
+                                                        state.feedData.freshFinds,
+                                                        key = { index, track -> "fresh_${track.videoId.ifBlank { "${track.title}|${track.artist}|$index" }}" },
+                                                        contentType = { _, _ -> "fresh_track" },
+                                                    ) { index, track ->
                                                         FeedMediaCard(
                                                             title = track.title,
                                                             subtitle = ArtistHelper.primaryArtist(track.artist),
@@ -1253,7 +1242,12 @@ fun FeedScreen(
                                             )
                                             FeedMediaRow(
                                                 content = {
-                                                    itemsIndexed(state.feedData.jumpBackIn) { index, track ->
+                                                    // No content key here: the same recent track can
+                                                    // appear twice, and a duplicate lazy key crashes.
+                                                    itemsIndexed(
+                                                        state.feedData.jumpBackIn,
+                                                        contentType = { _, _ -> "jump_track" },
+                                                    ) { index, track ->
                                                         RecentTrackCard(
                                                             track = track,
                                                             onClick = { viewModel.playRecentQueue(state.feedData.jumpBackIn, index) },
@@ -1345,7 +1339,11 @@ fun FeedScreen(
                                                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                                                 modifier = Modifier.padding(top = 12.dp),
                                             ) {
-                                                itemsIndexed(individualTopArtists) { index, artist ->
+                                                itemsIndexed(
+                                                    individualTopArtists,
+                                                    key = { _, artist -> "artist_${artist.name.trim().lowercase()}" },
+                                                    contentType = { _, _ -> "top_artist" },
+                                                ) { index, artist ->
                                                     ArtistAvatarCard(
                                                         artist = artist,
                                                         isTop = index < 3,
@@ -1374,7 +1372,11 @@ fun FeedScreen(
                                             )
                                             FeedMediaRow(
                                                 content = {
-                                                    itemsIndexed(state.feedData.heavyRotation) { index, track ->
+                                                    itemsIndexed(
+                                                        state.feedData.heavyRotation,
+                                                        key = { _, track -> "heavy_${track.youtubeVideoIdOrNull() ?: track.key}" },
+                                                        contentType = { _, _ -> "heavy_track" },
+                                                    ) { index, track ->
                                                         FeedMediaCard(
                                                             title = track.name,
                                                             subtitle = ArtistHelper.primaryArtist(track.artist),
@@ -1450,7 +1452,11 @@ fun FeedScreen(
                                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                                 modifier = Modifier.padding(top = 12.dp),
                                             ) {
-                                                itemsIndexed(state.feedData.charts.take(15)) { index, track ->
+                                                itemsIndexed(
+                                                    state.feedData.charts.take(15),
+                                                    key = { index, track -> "chart_${track.videoId.ifBlank { "${track.title}|${track.artist}|$index" }}" },
+                                                    contentType = { _, _ -> "chart_track" },
+                                                ) { index, track ->
                                                     ChartTrackCard(
                                                         rank = index + 1,
                                                         track = track,
@@ -1804,5 +1810,79 @@ fun FeedScreen(
                 }
             },
         )
+    }
+}
+
+/**
+ * Reusable top-corner mask for the feed list. The paths depend only on the
+ * viewport size and radius; building them inside `drawWithContent` allocated two
+ * Paths per frame while scrolling.
+ */
+private class FeedCornerMask {
+    private var cachedWidth = -1f
+    private var cachedHeight = -1f
+    private var cachedLeft = -1f
+    private var cachedRight = -1f
+    private var cachedTop = -1f
+    private var cachedRadius = -1f
+    private var leftCorner: Path? = null
+    private var rightCorner: Path? = null
+
+    fun draw(
+        scope: androidx.compose.ui.graphics.drawscope.DrawScope,
+        left: Float,
+        right: Float,
+        top: Float,
+        radius: Float,
+        mask: Color,
+    ) {
+        if (leftCorner == null ||
+            scope.size.width != cachedWidth ||
+            scope.size.height != cachedHeight ||
+            left != cachedLeft ||
+            right != cachedRight ||
+            top != cachedTop ||
+            radius != cachedRadius
+        ) {
+            cachedWidth = scope.size.width
+            cachedHeight = scope.size.height
+            cachedLeft = left
+            cachedRight = right
+            cachedTop = top
+            cachedRadius = radius
+            leftCorner = Path().apply {
+                moveTo(left, top)
+                lineTo(left, top + radius)
+                arcTo(
+                    Rect(left, top, left + 2f * radius, top + 2f * radius),
+                    180f,
+                    90f,
+                    false,
+                )
+                close()
+            }
+            // Right gutter and corner as ONE path. As a rect plus a corner path
+            // they met along x = right, and the two antialiased edges left a
+            // hairline of feed showing through.
+            rightCorner = Path().apply {
+                moveTo(right, 0f)
+                lineTo(scope.size.width, 0f)
+                lineTo(scope.size.width, top + radius)
+                lineTo(right, top + radius)
+                arcTo(
+                    Rect(right - 2f * radius, top, right, top + 2f * radius),
+                    0f,
+                    -90f,
+                    false,
+                )
+                lineTo(right, top)
+                close()
+            }
+        }
+        scope.drawRect(mask, Offset.Zero, Size(left, top + radius))
+        // No band above `top`: the content there is what the glass header
+        // refracts. Masking it left the glass a flat bar.
+        leftCorner?.let { scope.drawPath(it, mask) }
+        rightCorner?.let { scope.drawPath(it, mask) }
     }
 }

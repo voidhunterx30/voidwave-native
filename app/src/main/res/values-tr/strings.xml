@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">LastWave</string>
-    <string name="widget_name">LastWave Oynatıcı</string>
+    <string name="app_name">VoidWave</string>
+    <string name="widget_name">VoidWave Oynatıcı</string>
     <string name="widget_description">Tüm medya uygulamaları için kapak, parça bilgisi ve oynatma kontrolleri</string>
-    <string name="widget_obsidian_name">LastWave Obsidian Glass</string>
+    <string name="widget_obsidian_name">VoidWave Obsidian Glass</string>
     <string name="widget_obsidian_description">Yarı saydam derinlikli ve kristal çerçeveli buzlu obsidyen cam oynatıcı</string>
 
     <!-- Alt gezinti -->
@@ -14,7 +14,7 @@
     <string name="update_available">Güncelleme Mevcut</string>
     <string name="update">Güncelle</string>
     <string name="dismiss_update">Güncellemeyi kapat</string>
-    <string name="update_ready_to_install">LastWave v%1$s kurulmaya hazır</string>
+    <string name="update_ready_to_install">VoidWave v%1$s kurulmaya hazır</string>
 
     <!-- Ayarlar -->
     <string name="settings">Ayarlar</string>
@@ -127,12 +127,9 @@
     <string name="settings_restore_sub">Yedek veya liste JSON\'u yükleyin</string>
 
     <string name="settings_section_about">Hakkında</string>
-    <string name="settings_updates_support">Güncellemeler ve Destek</string>
-    <string name="settings_more_from_us">Bizden Daha Fazlası</string>
     <string name="settings_diagnostics">Tanılama verisini dışa aktar</string>
     <string name="settings_diagnostics_sub">Sorun giderme için günlükleri paylaşın</string>
     <string name="settings_check_updates">Güncellemeleri Denetle</string>
-    <string name="settings_source_code">Kaynak Kodu</string>
 
     <!-- Ortak iletişim düğmeleri -->
     <string name="common_cancel">Vazgeç</string>
@@ -167,7 +164,7 @@
     <string name="dialog_clear_all_text">Kimlik bilgileriniz, listeleriniz, indirilen şarkılarınız ve önbelleğe alınmış veriler kaldırılır. Bu işlem geri alınamaz.</string>
     <string name="dialog_clear_all_confirm">Her Şeyi Temizle</string>
     <string name="dialog_disconnect_yt_title">YouTube Music bağlantısı kesilsin mi?</string>
-    <string name="dialog_disconnect_yt_text">Hesabınıza yansıtılan listeler orada kalır, ancak LastWave eşitlemeyi durdurur ve bağlantıyı unutur.</string>
+    <string name="dialog_disconnect_yt_text">Hesabınıza yansıtılan listeler orada kalır, ancak VoidWave eşitlemeyi durdurur ve bağlantıyı unutur.</string>
     <string name="dialog_logout_title">Last.fm\'den çıkış yapılsın mı?</string>
     <string name="dialog_logout_text">Listeleriniz ve önbelleğe alınmış verileriniz korunur.</string>
     <string name="common_save">Kaydet</string>
@@ -788,7 +785,7 @@
     <string name="set_lfm_disc_title">Last.fm bağlantısı kesilsin mi?</string>
     <string name="set_lfm_disc_text">Genel scrobble’lar duraklatılır. İstatistikleriniz yerel dinleme geçmişine geçer — hiçbir şey silinmez.</string>
     <string name="set_lfm_disc_btn">Bağlantıyı Kes</string>
-    <string name="set_about_title">LastWave</string>
+    <string name="set_about_title">VoidWave</string>
     <string name="set_color_title">Özel Renk</string>
     <string name="set_hue">Ton</string>
     <string name="set_sat">Doygunluk</string>
@@ -797,7 +794,7 @@
     <string name="set_eq_enable">Ekolayzeri Aç</string>
     <string name="set_eq_custom">Özel</string>
     <string name="set_yt_channel">YouTube Kanalı</string>
-    <string name="set_yt_channel_sub">LastWave’in hangi kanalın kitaplığını, beğenilerini ve geçmişini kullanacağını seçin</string>
+    <string name="set_yt_channel_sub">VoidWave’in hangi kanalın kitaplığını, beğenilerini ve geçmişini kullanacağını seçin</string>
     <string name="set_yt_loading">Kanallar yükleniyor…</string>
     <string name="set_yt_empty_title">Kanal bulunamadı</string>
     <string name="set_yt_empty_sub">Bağlantınızı denetleyip tekrar deneyin.</string>
@@ -835,16 +832,11 @@
     <string name="set_usb_old">Android 10 veya üstü gerekir</string>
     <string name="set_usb_on">DAC’a doğrudan usbdevfs • Bit-Perfect bunu otomatik açar</string>
     <string name="set_usb_off">Kapalı • USB DAC ve Bit-Perfect (veya bu düğme) gerekir</string>
-    <string name="set_yt_hist_on">Açık • LastWave’de dinledikleriniz (kayıpsız ve indirmeler dahil) YouTube Music geçmişinizde görünür</string>
-    <string name="set_yt_hist_off">Kapalı • LastWave dinlemeleri YouTube Music geçmişine işlenmez</string>
+    <string name="set_yt_hist_on">Açık • VoidWave’de dinledikleriniz (kayıpsız ve indirmeler dahil) YouTube Music geçmişinizde görünür</string>
+    <string name="set_yt_hist_off">Kapalı • VoidWave dinlemeleri YouTube Music geçmişine işlenmez</string>
     <string name="set_discord_title">Discord Zengin Durum</string>
     <string name="set_discord_on">Açık • parçanız, kalite ve kapak Discord profilinizde görünür</string>
-    <string name="set_discord_off">Kapalı • LastWave Discord profilinizde görünmez</string>
-    <string name="set_tg_sub">Telegram’da @clashprojects’e katılın</string>
-    <string name="set_discord_support">Discord Desteği</string>
-    <string name="set_discord_support_sub">Discord topluluğumuza katılın</string>
-    <string name="set_more_apps_sub">Telegram’da @MaterialYouApp’e katılın</string>
-    <string name="toast_no_browser_tg">Uyumlu tarayıcı veya Telegram uygulaması yok</string>
+    <string name="set_discord_off">Kapalı • VoidWave Discord profilinizde görünmez</string>
     <string name="toast_no_browser">Uyumlu tarayıcı yok</string>
     <string name="toast_no_browser_plain">Tarayıcı yok</string>
     <string name="toast_no_browser_lfm">Last.fm bağlamak için tarayıcı yok</string>
@@ -865,9 +857,9 @@
     <string name="toast_sync_fail">Liste eşitleme başarısız: %1$s</string>
     <string name="toast_synced">Yerel JSON’dan %1$d liste eşitlendi</string>
     <string name="toast_restored">%1$d liste geri yüklendi%2$s</string>
-    <string name="toast_newer_backup">Bu yedek daha yeni bir LastWave sürümüyle alındı</string>
-    <string name="toast_not_backup">Bu dosya LastWave yedeğine benzemiyor</string>
-    <string name="toast_not_json">Bu, LastWave yedeği veya liste JSON’u değil</string>
+    <string name="toast_newer_backup">Bu yedek daha yeni bir VoidWave sürümüyle alındı</string>
+    <string name="toast_not_backup">Bu dosya VoidWave yedeğine benzemiyor</string>
+    <string name="toast_not_json">Bu, VoidWave yedeği veya liste JSON’u değil</string>
     <string name="toast_empty_file">Seçilen dosya boş veya okunamıyor</string>
     <string name="toast_restore_fail">Geri yükleme başarısız: %1$s</string>
     <string name="toast_restore_read">Geri yükleme okuma hatası: %1$s</string>
@@ -899,7 +891,7 @@
     <string name="set_cat_data">Veri ve Depolama</string>
     <string name="set_cat_data_sub">Yedekleme ve Geri yükleme, Önbellek temizleme, CSV geçmişi, Veri sıfırlama</string>
     <string name="set_cat_about">Hakkında ve Sistem</string>
-    <string name="set_cat_about_sub">Uygulama dili, Güncellemeler, Topluluk, Tanılama, Kaynak kodu</string>
+    <string name="set_cat_about_sub">Uygulama dili, Güncellemeler, Portföy, Destek ve Tanılama</string>
     <string name="set_dlq_suffix">Kayıpsız ve YouTube</string>
     <string name="set_battery_restricted">Kısıtlı • Samsung Device Care / uyuyan uygulamalardan muaf tutmak için dokunun</string>
     <string name="set_clarity_bypass">Netlik Uzamsal Atlama</string>
@@ -1080,7 +1072,7 @@
     <string name="lyshare_color_white">Beyaz</string>
     <string name="lyshare_color_black">Siyah</string>
     <string name="lyshare_color_accent">Vurgu</string>
-    <string name="lyshare_color_brand">LastWave Limon Yeşili</string>
+    <string name="lyshare_color_brand">VoidWave Limon Yeşili</string>
     <string name="lyshare_accessibility_line_selected">Seçildi, %1$d / %2$d. satır</string>
     <string name="lyshare_accessibility_line_unselected">%1$d / %2$d. satır</string>
 

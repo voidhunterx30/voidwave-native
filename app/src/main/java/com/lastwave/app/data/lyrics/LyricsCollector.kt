@@ -61,7 +61,7 @@ class LyricsCollector @Inject constructor(
                     .toRequestBody("application/json".toMediaType())
                 val request = Request.Builder()
                     .url(COLLECT_URL)
-                    .header("User-Agent", "LastWave-Native/${BuildConfig.VERSION_NAME}")
+                    .header("User-Agent", "VoidWave-Native/${BuildConfig.VERSION_NAME}")
                     .post(body)
                     .build()
                 http.newCall(request).execute().close()

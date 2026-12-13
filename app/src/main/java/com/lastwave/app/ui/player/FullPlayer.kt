@@ -312,8 +312,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import com.lastwave.app.ui.common.ExpressiveInlineLoadingIndicator
 import com.lastwave.app.ui.common.ExpressiveMotion
-import com.lastwave.app.ui.support.LocalSupportPrompt
-import com.lastwave.app.ui.support.SupportPromptArtwork
 import com.lastwave.app.ui.common.PlaylistCover
 import com.lastwave.app.ui.common.TrackContextMenuSheet
 import com.lastwave.app.ui.common.TrackMenuCapabilities
@@ -335,6 +333,8 @@ import com.lastwave.app.data.repository.pickArtworkAccent
 import com.lastwave.app.ui.theme.LocalLiquidGlassMediaBackdrop
 import com.lastwave.app.ui.theme.LocalLiquidGlassClearControls
 import com.lastwave.app.ui.theme.LocalLiquidGlassOverlayBackdrop
+import com.lastwave.app.ui.theme.LocalGlassQuality
+import com.lastwave.app.ui.theme.GlassQuality
 import com.lastwave.app.ui.theme.LiquidGlassPreset
 import com.lastwave.app.ui.theme.Backdrop
 import com.lastwave.app.ui.theme.rememberLayerBackdrop
@@ -410,12 +410,6 @@ internal fun FullPlayer(
     val textContext = LocalContext.current
 
     val track = state.current ?: return
-    val supportArtworkVisible = LocalSupportPrompt.current?.artworkVisible == true
-    val supportArtworkAlpha by animateFloatAsState(
-        targetValue = if (supportArtworkVisible) 0f else 1f,
-        animationSpec = ExpressiveMotion.effectsDefault(),
-        label = "supportArtworkAlpha",
-    )
     val haptics = LocalHapticFeedback.current
     val windowActive = rememberPlayerWindowActive()
     var likeAnimationTrigger by remember(lyricsTrackKey(track)) { mutableIntStateOf(0) }
@@ -783,12 +777,19 @@ internal fun FullPlayer(
 
     // Unconditional remember keeps composition stable; usage gated by glass flag.
     // Single backdrop, sibling source below — never nest glass or live TextureView inside its capture.
-    val playerBackdrop = rememberLayerBackdrop()
+    // LOW tier samples a static gradient instead of re-recording the player every
+    // frame; mid-range keeps the live artwork refraction under a cheaper recipe.
+    val staticPlayerGlass = remember(context) {
+        com.lastwave.app.util.DevicePerformance.tier(context) == com.lastwave.app.util.DevicePerformance.Tier.LOW
+    }
+    val livePlayerBackdrop = rememberLayerBackdrop()
+    val staticPlayerBackdrop = com.lastwave.app.ui.theme.rememberStaticGlassBackdrop()
+    val playerBackdrop: Backdrop? = if (staticPlayerGlass) staticPlayerBackdrop else livePlayerBackdrop
     val fullGlass = LocalLiquidGlass.current && isLiquidGlassBackdropSupported()
 
     if (videoFullscreenActive) {
         BackHandler { isVideoFullscreen = false }
-        SupportPromptArtwork(Modifier.fillMaxSize(), accent = ambientColor) {
+        ArtworkPane(Modifier.fillMaxSize()) {
         FullscreenLandscapeVideoStage(
             track = track,
             musicPlayer = player,
@@ -825,8 +826,8 @@ internal fun FullPlayer(
     MaterialTheme(colorScheme = playerScheme) {
     CompositionLocalProvider(
         LocalLiquidGlassBackdrop provides if (fullGlass) playerBackdrop else null,
-        LocalLiquidGlassClearControls provides fullGlass,
-        LocalLiquidGlassMediaBackdrop provides mediaBackgroundVisible,
+        LocalLiquidGlassClearControls provides (fullGlass && LocalGlassQuality.current == GlassQuality.FULL),
+        LocalLiquidGlassMediaBackdrop provides (mediaBackgroundVisible && LocalGlassQuality.current == GlassQuality.FULL),
         LocalLiquidGlassOverlayBackdrop provides if (fullGlass) playerBackdrop else null,
         LocalIsDarkTheme provides !isThemeLight,
         LocalPlayerForeground provides playerForeground,
@@ -879,7 +880,7 @@ internal fun FullPlayer(
                 )
             }
             val heroAlpha by animateFloatAsState(
-                targetValue = if (currentTab == FullPlayerTab.NOW_PLAYING && !supportArtworkVisible) 1f else 0f,
+                targetValue = if (currentTab == FullPlayerTab.NOW_PLAYING) 1f else 0f,
                 animationSpec = tween(280, easing = FastOutSlowInEasing),
                 label = "heroAlpha",
             )
@@ -905,7 +906,7 @@ internal fun FullPlayer(
             }
 
             // Capture static/song-tinted backdrops cleanly; keep live TextureViews outside to avoid 60fps glass re-blurs.
-            Box(Modifier.matchParentSize().liquidGlassSource(if (fullGlass) playerBackdrop else null)) {
+            Box(Modifier.matchParentSize().liquidGlassSource(if (fullGlass && !staticPlayerGlass) livePlayerBackdrop else null)) {
             if (!mediaBackgroundVisible && !isMonetBg && !isMonetColorsBg && !isSolidBg) {
                 FluidArtworkBackground(
                     track = track,
@@ -1367,7 +1368,7 @@ internal fun FullPlayer(
                                     if (currentTab == FullPlayerTab.LYRICS) {
                                         textContext.getString(R.string.set_clarity_row, (track.title).toString(), (track.artist).toString())
                                     } else {
-                                        state.sourceLabel.takeIf { it.isNotBlank() } ?: "LastWave"
+                                        state.sourceLabel.takeIf { it.isNotBlank() } ?: "VoidWave"
                                     },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = if (isThemeLight) Color(0xFF444448) else Color.White.copy(alpha = 0.70f),
@@ -1663,9 +1664,8 @@ internal fun FullPlayer(
                                         label = "videoBias",
                                     )
 
-                                    SupportPromptArtwork(
+                                    ArtworkPane(
                                         modifier = Modifier.fillMaxWidth().weight(1f),
-                                        accent = ambientColor,
                                     ) {
                                     BoxWithConstraints(
                                         modifier = Modifier
@@ -2285,7 +2285,7 @@ internal fun FullPlayer(
                     onEnterPortraitFullscreen = { videoFullBleedOverride = false },
                     fullBleed = true,
                     modifier = Modifier.fillMaxSize(),
-                    artworkAlpha = supportArtworkAlpha,
+                    artworkAlpha = 1f,
                     overlay = playerContent,
                 )
             } else {

@@ -56,8 +56,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
-import androidx.compose.material.icons.automirrored.rounded.Send
 import com.lastwave.app.R
+import com.lastwave.app.BuildConfig
+import com.lastwave.app.ui.common.RatingPromptDialog
 import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -66,13 +67,11 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.Group
-import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Leaderboard
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -162,20 +161,24 @@ import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.Shadow
 import kotlin.math.sign
 import com.lastwave.app.ui.theme.LocalIsDarkTheme
+import com.lastwave.app.ui.theme.Backdrop
+import com.lastwave.app.ui.theme.GlassQuality
+import com.lastwave.app.ui.theme.LocalGlassQuality
 import com.lastwave.app.ui.theme.LocalLiquidGlass
+import com.lastwave.app.ui.theme.rememberStaticGlassBackdrop
 import com.lastwave.app.ui.theme.LocalMd3NavBar
 import com.lastwave.app.ui.theme.LiquidGlassPreset
 import com.lastwave.app.ui.theme.liquidGlassChrome
 import com.lastwave.app.ui.theme.GlassEdge
 import com.lastwave.app.ui.theme.hideGlassEdgeRim
 import com.lastwave.app.ui.theme.liquidGlassContainerColor
-import com.lastwave.app.ui.theme.LayerBackdrop
 import com.lastwave.app.ui.theme.SquircleShape
 import com.lastwave.app.ui.theme.rememberLayerBackdrop
 import com.lastwave.app.ui.theme.isLiquidGlassBackdropSupported
 import com.lastwave.app.ui.theme.liquidGlassSource
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
 import io.github.fletchmckee.liquid.liquefiable
 import io.github.fletchmckee.liquid.rememberLiquidState
@@ -206,9 +209,15 @@ class MainShellViewModel @Inject constructor(
         }
     }
 
-    fun setDismissedJoinSupportPrompt(dismissed: Boolean = true) {
+    fun dismissRatingPrompt() {
         viewModelScope.launch {
-            settingsPreferences.setDismissedJoinSupportPrompt(dismissed)
+            settingsPreferences.dismissRatingPrompt(BuildConfig.VERSION_CODE)
+        }
+    }
+
+    fun submitRating(stars: Int) {
+        viewModelScope.launch {
+            settingsPreferences.submitRating(stars, BuildConfig.VERSION_CODE)
         }
     }
 }
@@ -282,6 +291,12 @@ fun MainShell(
     val feedTapEvents = remember { kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    // Retaining all three tab trees at once keeps two heavy LazyColumns and their
+    // collectors alive/animating during every scroll. Constrained phones keep one
+    // neighbour instead; the pager composes further pages as the swipe reaches them.
+    val memoryConstrained = remember(context) {
+        com.lastwave.app.util.DevicePerformance.isMemoryConstrained(context)
+    }
     // Drive the dock selection from an explicit tab index instead of
     // pagerState.currentPage. currentPage flips mid-scroll (halfway through
     // animateScrollToPage), which re-triggers the pill width animation + the
@@ -292,7 +307,10 @@ fun MainShell(
     var selectedTabIndex by remember { mutableIntStateOf(pagerState.currentPage) }
     var liquidNavigationJob by remember { mutableStateOf<Job?>(null) }
     var liquidNavigationRequest by remember { mutableIntStateOf(0) }
-    LaunchedEffect(pagerState.settledPage, pagerState.isScrollInProgress, liquidNavigationJob) {
+    // isScrollInProgress is read in the effect body, not as a key: as a key it
+    // flipped on every gesture start/end and recomposed the whole pager twice
+    // per swipe just to re-run this check.
+    LaunchedEffect(pagerState.settledPage, liquidNavigationJob) {
         if (!pagerState.isScrollInProgress && liquidNavigationJob?.isActive != true &&
             selectedTabIndex != pagerState.settledPage
         ) {
@@ -305,7 +323,6 @@ fun MainShell(
     val ytConnection by mainShellViewModel.ytConnection.collectAsStateWithLifecycle()
     val settings by mainShellViewModel.settings.collectAsStateWithLifecycle(initialValue = null)
     var promptDismissedThisSession by rememberSaveable { mutableStateOf(false) }
-    var joinSupportDismissedThisSession by rememberSaveable { mutableStateOf(false) }
 
     val profileImageViewModel: com.lastwave.app.ui.home.ProfileImageViewModel = hiltViewModel()
     val customProfileImage by profileImageViewModel.image.collectAsStateWithLifecycle()
@@ -322,25 +339,26 @@ fun MainShell(
 
     val launching = launchBrandVisible()
     val currentSettings = settings
-    val shouldShowJoinSupport = currentSettings != null &&
-        !currentSettings.hasDismissedJoinSupportPrompt &&
-        !joinSupportDismissedThisSession
-
-    if (shouldShowJoinSupport && !launching) {
-        JoinSupportDialog(
-            onDismiss = {
-                mainShellViewModel.setDismissedJoinSupportPrompt(true)
-                joinSupportDismissedThisSession = true
-            },
-        )
-    }
-
     val shouldShowLoginPrompt = currentSettings != null &&
-        !shouldShowJoinSupport &&
         !ytConnection.isConnected &&
         currentSettings.enabledHttpAddons.isEmpty() &&
         !currentSettings.suppressYouTubeLoginPrompt &&
         !promptDismissedThisSession
+
+    // One ask per version, after the user has actually listened to a few
+    // songs. Waiting keeps it away from launch and from the login prompt.
+    val ratingPromptEligible = currentSettings != null &&
+        currentSettings.completedPlayCount >= 5 &&
+        currentSettings.ratingPromptDismissedVersion < BuildConfig.VERSION_CODE
+    var showRatingPrompt by remember { mutableStateOf(false) }
+    LaunchedEffect(ratingPromptEligible, shouldShowLoginPrompt, launching) {
+        if (!ratingPromptEligible || shouldShowLoginPrompt || launching) {
+            showRatingPrompt = false
+            return@LaunchedEffect
+        }
+        delay(8_000)
+        if (ratingPromptEligible) showRatingPrompt = true
+    }
 
     if (shouldShowLoginPrompt && !launching) {
         var dontShowAgain by remember { mutableStateOf(false) }
@@ -413,6 +431,24 @@ fun MainShell(
         )
     }
 
+    if (showRatingPrompt && !shouldShowLoginPrompt && !launching) {
+        RatingPromptDialog(
+            onDismiss = {
+                showRatingPrompt = false
+                mainShellViewModel.dismissRatingPrompt()
+            },
+            onSubmit = { stars ->
+                showRatingPrompt = false
+                mainShellViewModel.submitRating(stars)
+                android.widget.Toast.makeText(
+                    context,
+                    context.getString(R.string.rating_prompt_thanks, stars),
+                    android.widget.Toast.LENGTH_SHORT,
+                ).show()
+            },
+        )
+    }
+
     val backgroundColor = MaterialTheme.colorScheme.background
     val hideNavTabs = com.lastwave.app.ui.theme.LocalHideNavTabs.current
     val useLiquidNavigation = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -420,30 +456,53 @@ fun MainShell(
     val navigationLiquidState = if (useLiquidNavigation) rememberLiquidState() else null
     // Only one renderer records the pager for navigation. The bar is hosted by
     // PlayerHost as a sibling, never below its own liquefiable source.
-    val navigationBackdrop = if (!useLiquidNavigation) {
+    // Reduced glass samples a static gradient so the pager is not re-recorded
+    // every frame just for the dock.
+    val lightweightNavGlass = LocalGlassQuality.current == GlassQuality.REDUCED
+    val liveNavigationBackdrop = if (!useLiquidNavigation && !lightweightNavGlass) {
         rememberLayerBackdrop {
             drawRect(backgroundColor)
             drawContent()
         }
     } else null
-    val navGlass = isLiquidGlassBackdropSupported()
+    val staticNavigationBackdrop = rememberStaticGlassBackdrop()
+    val navigationBackdrop: Backdrop? = if (!useLiquidNavigation) {
+        if (lightweightNavGlass) staticNavigationBackdrop else liveNavigationBackdrop
+    } else null
+    val navGlass = LocalLiquidGlass.current && isLiquidGlassBackdropSupported()
     val chromeCollapse = LocalChromeCollapse.current
     // Each tab keeps its own scroll offset: a compact bar carried onto a tab
     // resting at its top would have nothing to scroll back up to expand it.
     LaunchedEffect(chromeCollapse, pagerState.settledPage) { chromeCollapse?.expand() }
 
     Box(Modifier.fillMaxSize()) {
+        if (navigationLiquidState != null && lightweightNavGlass) {
+            // Reduced glass: the nav lenses refract a static themed plane. Marking
+            // the pager liquefiable instead re-recorded the whole viewport every
+            // frame just so the dock could blur it.
+            Box(
+                Modifier.matchParentSize()
+                    .liquefiable(navigationLiquidState)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(backgroundColor, MaterialTheme.colorScheme.surfaceContainerHigh),
+                        ),
+                    ),
+            )
+        }
         val feedIndex = tabs.indexOf(MainTab.FEED)
         // Warm adjacent tabs after the launch frame, then retain them. Waiting for
         // the first tap to compose both made the dock's selection visibly stall.
         var warmedTabCount by remember { mutableIntStateOf(0) }
         LaunchedEffect(Unit) {
             delay(100)
-            warmedTabCount = tabs.size - 1
+            warmedTabCount = if (memoryConstrained) 1 else tabs.size - 1
         }
-        val retainedTabCount = if (selectedTabIndex != feedIndex || pagerState.isScrollInProgress) {
-            tabs.size - 1
-        } else warmedTabCount
+        val maxRetainedTabs = if (memoryConstrained) 1 else tabs.size - 1
+        // No isScrollInProgress read here: once warmed this always evaluated to
+        // maxRetainedTabs, yet reading the scroll state in composition recomposed
+        // the pager at every gesture start/end.
+        val retainedTabCount = if (selectedTabIndex != feedIndex) maxRetainedTabs else warmedTabCount
         HorizontalPager(
             state = pagerState,
             beyondViewportPageCount = retainedTabCount,
@@ -453,9 +512,13 @@ fun MainShell(
                 if (navigationLiquidState != null) {
                     // Kept attached while KeptShell is offscreen to avoid tearing down and
                     // recomposing the entire pager whenever Settings or a sub-route pushes/pops.
-                    Modifier.liquefiable(navigationLiquidState).background(backgroundColor)
+                    // Reduced glass keeps the layer path but sources the nav from the
+                    // static plane above instead of the pager.
+                    Modifier
+                        .then(if (!lightweightNavGlass) Modifier.liquefiable(navigationLiquidState) else Modifier)
+                        .background(backgroundColor)
                 } else {
-                    Modifier.liquidGlassSource(if (navGlass) navigationBackdrop else null)
+                    Modifier.liquidGlassSource(if (navGlass && !lightweightNavGlass) liveNavigationBackdrop else null)
                 },
             ),
         ) { page ->
@@ -965,7 +1028,7 @@ fun MainShell(
 
 @Composable
 private fun FloatingNavBar(
-    backdrop: LayerBackdrop?,
+    backdrop: Backdrop?,
     tabs: List<MainTab>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
@@ -1205,7 +1268,7 @@ private fun FloatingNavBar(
 /** The collapsed dock: one glass circle holding only the active tab's icon. */
 @Composable
 private fun FloatingNavPill(
-    backdrop: LayerBackdrop?,
+    backdrop: Backdrop?,
     tab: MainTab,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -1319,308 +1382,4 @@ private fun MainTab.icon(selected: Boolean = true): ImageVector = when (this) {
     MainTab.FEED -> if (selected) Icons.Rounded.Home else Icons.Rounded.Home
     MainTab.STATS -> if (selected) Icons.Rounded.Leaderboard else Icons.Rounded.Leaderboard
     MainTab.PLAYLISTS -> if (selected) Icons.AutoMirrored.Rounded.QueueMusic else Icons.AutoMirrored.Rounded.QueueMusic
-}
-
-@Composable
-private fun JoinSupportDialog(
-    onDismiss: () -> Unit,
-) {
-    val textContext = LocalContext.current
-
-    val context = LocalContext.current
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(24.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        title = {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier.size(36.dp),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Rounded.Headphones,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                    }
-                    Column {
-                        Text(
-                            text = textContext.getString(R.string.profile_join_support),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            text = textContext.getString(R.string.profile_connect_with_us),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
-                }
-                IconButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.size(28.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = textContext.getString(R.string.common_close),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-            }
-        },
-        text = {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = textContext.getString(R.string.set_community_support_sub),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-
-                Spacer(Modifier.height(2.dp))
-
-                // Telegram Channel: MaterialYouApp
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .clickable {
-                            openMaterialYouChannel(context)
-                            onDismiss()
-                        },
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.70f),
-                    shape = RoundedCornerShape(14.dp),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = Color(0xFF24A1DE).copy(alpha = 0.18f),
-                            modifier = Modifier.size(36.dp),
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.Send,
-                                    contentDescription = textContext.getString(R.string.profile_material_you_channel),
-                                    tint = Color(0xFF24A1DE),
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = textContext.getString(R.string.profile_material_you_apps),
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                text = "t.me/MaterialYouApp",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForwardIos,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                            modifier = Modifier.size(13.dp),
-                        )
-                    }
-                }
-
-                // Telegram Support: ClashProjects
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .clickable {
-                            openTelegramSupport(context)
-                            onDismiss()
-                        },
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.70f),
-                    shape = RoundedCornerShape(14.dp),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = Color(0xFF24A1DE).copy(alpha = 0.18f),
-                            modifier = Modifier.size(36.dp),
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.Send,
-                                    contentDescription = textContext.getString(R.string.profile_telegram_support),
-                                    tint = Color(0xFF24A1DE),
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = textContext.getString(R.string.profile_clashprojects_support),
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                text = textContext.getString(R.string.profile_clashprojects_on_telegram),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForwardIos,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                            modifier = Modifier.size(13.dp),
-                        )
-                    }
-                }
-
-                // Discord Community
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .clickable {
-                            openDiscordSupport(context)
-                            onDismiss()
-                        },
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.70f),
-                    shape = RoundedCornerShape(14.dp),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = Color(0xFF5865F2).copy(alpha = 0.18f),
-                            modifier = Modifier.size(36.dp),
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Group,
-                                    contentDescription = textContext.getString(R.string.set_discord_support),
-                                    tint = Color(0xFF5865F2),
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = textContext.getString(R.string.profile_lastwave_discord),
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                text = textContext.getString(R.string.profile_community_and_discussions),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForwardIos,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                            modifier = Modifier.size(13.dp),
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            FilledTonalButton(
-                onClick = onDismiss,
-                shape = RoundedCornerShape(14.dp),
-            ) {
-                Text(
-                    text = textContext.getString(R.string.common_close),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-        },
-    )
-}
-
-private fun openMaterialYouChannel(context: android.content.Context) {
-    val tgIntent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("tg://resolve?domain=MaterialYouApp")).apply {
-        setPackage("org.telegram.messenger")
-        addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-    }
-    val genericTgIntent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("tg://resolve?domain=MaterialYouApp")).apply {
-        addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-    }
-    val webIntent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://t.me/MaterialYouApp")).apply {
-        addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-    }
-    val success = runCatching { context.startActivity(tgIntent); true }.getOrDefault(false) ||
-        runCatching { context.startActivity(genericTgIntent); true }.getOrDefault(false) ||
-        runCatching { context.startActivity(webIntent); true }.getOrDefault(false)
-    if (!success) {
-        android.widget.Toast.makeText(context, com.lastwave.app.util.AppLocaleManager.wrap(context).getString(R.string.profile_no_browser), android.widget.Toast.LENGTH_SHORT).show()
-    }
-}
-
-private fun openTelegramSupport(context: android.content.Context) {
-    val tgIntent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("tg://resolve?domain=clashprojects")).apply {
-        setPackage("org.telegram.messenger")
-        addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-    }
-    val genericTgIntent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("tg://resolve?domain=clashprojects")).apply {
-        addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-    }
-    val webIntent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://t.me/clashprojects")).apply {
-        addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-    }
-    val success = runCatching { context.startActivity(tgIntent); true }.getOrDefault(false) ||
-        runCatching { context.startActivity(genericTgIntent); true }.getOrDefault(false) ||
-        runCatching { context.startActivity(webIntent); true }.getOrDefault(false)
-    if (!success) {
-        android.widget.Toast.makeText(context, com.lastwave.app.util.AppLocaleManager.wrap(context).getString(R.string.profile_no_browser), android.widget.Toast.LENGTH_SHORT).show()
-    }
-}
-
-private fun openDiscordSupport(context: android.content.Context) {
-    val discordIntent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://discord.gg/DmyM2p2fMe")).apply {
-        addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-    }
-    val success = runCatching { context.startActivity(discordIntent); true }.getOrDefault(false)
-    if (!success) {
-        android.widget.Toast.makeText(context, com.lastwave.app.util.AppLocaleManager.wrap(context).getString(R.string.profile_browser_hint), android.widget.Toast.LENGTH_SHORT).show()
-    }
 }

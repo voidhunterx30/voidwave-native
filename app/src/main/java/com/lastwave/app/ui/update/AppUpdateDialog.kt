@@ -60,8 +60,8 @@ class AppUpdateDialogViewModel @Inject constructor(
 }
 
 /**
- * The in-app update dialog, as on desktop: opens by itself when a new release
- * is found on launch, and from Settings' "Update Ready". Update now downloads
+ * The in-app update dialog opens by itself when a new release is found on
+ * launch, and from Settings' "Update Ready". Update now downloads
  * and installs the APK inside the app, as in Metrolist. Hosted once at the app root.
  */
 @Composable
@@ -74,7 +74,7 @@ fun AppUpdateDialogHost(viewModel: AppUpdateDialogViewModel = hiltViewModel()) {
         info = info,
         onUpdate = { manager.startUpdate(context) },
         onCancelDownload = manager::cancelDownload,
-        onOpenGitHub = { manager.openReleasePage(context) },
+        onOpenReleasePage = { manager.openReleasePage(context) },
         onClose = { skipThisVersion ->
             manager.cancelDownload()
             if (skipThisVersion) manager.dismissUpdate(info.latestVersion)
@@ -89,7 +89,7 @@ private fun AppUpdateDialog(
     info: UpdateInfo,
     onUpdate: () -> Unit,
     onCancelDownload: () -> Unit,
-    onOpenGitHub: () -> Unit,
+    onOpenReleasePage: () -> Unit,
     onClose: (skipThisVersion: Boolean) -> Unit,
 ) {
     var skipThisVersion by rememberSaveable { mutableStateOf(false) }
@@ -187,8 +187,8 @@ private fun AppUpdateDialog(
                             horizontalArrangement = Arrangement.End,
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            TextButton(onClick = onOpenGitHub) {
-                                Text("GitHub", style = MaterialTheme.typography.labelMedium)
+                            TextButton(onClick = onOpenReleasePage) {
+                                Text("Release page", style = MaterialTheme.typography.labelMedium)
                             }
                             TextButton(onClick = { onClose(skipThisVersion) }) {
                                 Text("Remind me later", style = MaterialTheme.typography.labelMedium)

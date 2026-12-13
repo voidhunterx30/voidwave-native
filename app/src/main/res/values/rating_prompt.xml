@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rating_prompt_title">Enjoying VoidWave?</string>
+    <string name="rating_prompt_message">Tap a star to rate your experience. It helps us know what to polish next.</string>
+    <string name="rating_prompt_star">%1$d stars</string>
+    <string name="rating_prompt_submit">Submit rating</string>
+    <string name="rating_prompt_not_now">Not now</string>
+    <string name="rating_prompt_thanks">Thanks for the %1$d-star rating.</string>
+</resources>

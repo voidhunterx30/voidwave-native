@@ -14,7 +14,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.sp
 
 /**
- * GitHub release notes (Markdown) as styled text for the update dialog.
+ * Release notes (Markdown) as styled text for the update dialog.
  *
  * Covers what release bodies actually use: `#` headings, `-`/`*`/`+` bullets
  * (nested by indent), `**bold**`, `` `code` ``, `[links](url)` (tappable) and

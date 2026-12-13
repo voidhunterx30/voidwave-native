@@ -121,7 +121,7 @@ fun WrappedHeader(
         ) {
             Image(
                 painter = painterResource(R.drawable.wrapped_logo_default),
-                contentDescription = "LastWave",
+                contentDescription = "VoidWave",
                 modifier = Modifier.size(26.dp),
             )
             Text(

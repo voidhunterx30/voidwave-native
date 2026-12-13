@@ -97,7 +97,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
-import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.ArrowBack
@@ -115,7 +114,6 @@ import androidx.compose.material.icons.rounded.Colorize
 import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Devices
-import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FilterTiltShift
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -435,7 +433,7 @@ enum class SettingsTab(
         titleRes = R.string.set_cat_about,
         subtitleRes = R.string.set_cat_about_sub,
         title = "About",
-        subtitle = "Version info, Telegram community, GitHub repository",
+        subtitle = "Version info, portfolio and projects",
         icon = Icons.Rounded.Info,
     ),
     LYRICS(
@@ -2694,47 +2692,57 @@ fun SettingsScreen(
                     SettingsGroup(rowCount = 4) { index, position ->
                         when (index) {
                             0 -> SettingsActionCard(
-                                icon = Icons.AutoMirrored.Rounded.Send,
+                                icon = Icons.Rounded.Public,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                title = stringResource(R.string.settings_updates_support),
-                                subtitle = stringResource(R.string.set_tg_sub),
+                                title = stringResource(R.string.about_portfolio),
+                                subtitle = stringResource(R.string.about_portfolio_sub),
                                 onClick = {
-                                    if (!openTelegramChannel(context, "clashprojects")) {
-                                        viewModel.showToast(context.getString(R.string.toast_no_browser_tg))
+                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(com.lastwave.app.VoidDevLinks.PORTFOLIO_URL))
+                                    if (!startActivitySafely(context, intent)) {
+                                        viewModel.showToast(context.getString(R.string.toast_no_browser_plain))
                                     }
                                 },
                                 position = position,
-                                isHighlighted = (highlightedSettingId == "about.telegram_support"),
+                                isHighlighted = (highlightedSettingId == "about.portfolio"),
                             )
                             1 -> SettingsActionCard(
-                                icon = Icons.Rounded.Group,
+                                icon = Icons.Rounded.Apps,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                title = stringResource(R.string.set_discord_support),
-                                subtitle = stringResource(R.string.set_discord_support_sub),
+                                title = stringResource(R.string.about_projects),
+                                subtitle = stringResource(R.string.about_projects_sub),
                                 onClick = {
-                                    val discordIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://discord.gg/TMCEPSUNk2"))
-                                    if (!startActivitySafely(context, discordIntent)) {
-                                        viewModel.showToast(context.getString(R.string.toast_no_browser))
+                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(com.lastwave.app.VoidDevLinks.PROJECTS_URL))
+                                    if (!startActivitySafely(context, intent)) {
+                                        viewModel.showToast(context.getString(R.string.toast_no_browser_plain))
                                     }
                                 },
                                 position = position,
-                                isHighlighted = (highlightedSettingId == "about.discord_support"),
+                                isHighlighted = (highlightedSettingId == "about.projects"),
                             )
                             2 -> SettingsActionCard(
-                                icon = Icons.Rounded.AutoAwesome,
-                                iconContainer = MaterialTheme.colorScheme.primaryContainer,
-                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                title = stringResource(R.string.settings_more_from_us),
-                                subtitle = stringResource(R.string.set_more_apps_sub),
+                                icon = Icons.Rounded.Favorite,
+                                iconContainer = MaterialTheme.colorScheme.secondaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                title = stringResource(R.string.about_support),
+                                subtitle = stringResource(R.string.about_support_sub),
                                 onClick = {
-                                    if (!openTelegramChannel(context, "MaterialYouApp")) {
-                                        viewModel.showToast(context.getString(R.string.toast_no_browser_tg))
+                                    val device = listOf(android.os.Build.MANUFACTURER, android.os.Build.MODEL)
+                                        .filter { it.isNotBlank() && !it.equals("unknown", ignoreCase = true) }
+                                        .joinToString(" ")
+                                    val supportUri = Uri.parse(com.lastwave.app.VoidDevLinks.SUPPORT_URL)
+                                        .buildUpon()
+                                        .appendQueryParameter("version", appVersionName(context))
+                                        .appendQueryParameter("device", device)
+                                        .build()
+                                    val intent = Intent(Intent.ACTION_VIEW, supportUri)
+                                    if (!startActivitySafely(context, intent)) {
+                                        viewModel.showToast(context.getString(R.string.toast_no_browser_plain))
                                     }
                                 },
                                 position = position,
-                                isHighlighted = (highlightedSettingId == "about.more_apps"),
+                                isHighlighted = (highlightedSettingId == "about.support"),
                             )
                             3 -> SettingsActionCard(
                                 icon = Icons.Rounded.Code,
@@ -2818,76 +2826,32 @@ fun SettingsScreen(
 
                     Spacer(Modifier.height(10.dp))
 
-                    SettingsGroup(rowCount = 3) { index, position ->
-                        when (index) {
-                            0 -> SettingsActionCard(
-                                icon = Icons.Rounded.CloudDownload,
-                                iconContainer = if (updateInfo.isUpdateAvailable) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer,
-                                iconTint = if (updateInfo.isUpdateAvailable) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSecondaryContainer,
-                                title = if (updateInfo.isUpdateAvailable) textContext.getString(R.string.set_update_ready_value, (updateInfo.latestVersion).toString()) else textContext.getString(R.string.settings_check_updates),
-                                subtitle = when {
-                                    updateInfo.isChecking -> textContext.getString(R.string.set_checking_github_releases)
-                                    updateInfo.isUpdateAvailable -> {
-                                        val fileName = updateInfo.downloadFileName
-                                        if (!fileName.isNullOrBlank()) textContext.getString(R.string.set_tap_to_download_value, (fileName).toString()) else textContext.getString(R.string.set_tap_to_download_new_version)
-                                    }
-                                    !updateInfo.message.isNullOrBlank() -> updateInfo.message.orEmpty()
-                                    else -> textContext.getString(R.string.set_current_version_value, (appVersionName(context)).toString())
-                                },
-                                onClick = {
-                                    if (updateInfo.isUpdateAvailable) {
-                                        viewModel.openUpdate(context)
-                                    } else {
-                                        viewModel.checkForUpdates()
-                                    }
-                                },
-                                position = position,
-                                isHighlighted = (highlightedSettingId == "about.check_updates"),
-                            )
-                            1 -> SettingsActionCard(
-                                icon = Icons.Rounded.Code,
-                                iconContainer = MaterialTheme.colorScheme.secondaryContainer,
-                                iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                title = stringResource(R.string.settings_source_code),
-                                subtitle = "github.com/Clash-Projects/LastWave-native",
-                                onClick = {
-                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Clash-Projects/LastWave-native"))
-                                    if (!startActivitySafely(context, intent)) {
-                                        viewModel.showToast(context.getString(R.string.toast_no_browser_plain))
-                                    }
-                                },
-                                position = position,
-                                isHighlighted = (highlightedSettingId == "about.source_code"),
-                            )
-                            else -> SettingsActionCard(
-                                icon = Icons.Rounded.Download,
-                                iconContainer = MaterialTheme.colorScheme.secondaryContainer,
-                                iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                title = stringResource(R.string.settings_desktop_app),
-                                subtitle = "github.com/Clash-Projects/LastWave-Desktop",
-                                onClick = {
-                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Clash-Projects/LastWave-Desktop"))
-                                    if (!startActivitySafely(context, intent)) {
-                                        viewModel.showToast(context.getString(R.string.toast_no_browser_plain))
-                                    }
-                                },
-                                position = position,
-                                isHighlighted = (highlightedSettingId == "about.desktop_app"),
-                            )
-                        }
+                    SettingsGroup(rowCount = 1) { _, position ->
+                        SettingsActionCard(
+                            icon = Icons.Rounded.CloudDownload,
+                            iconContainer = if (updateInfo.isUpdateAvailable) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer,
+                            iconTint = if (updateInfo.isUpdateAvailable) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSecondaryContainer,
+                            title = if (updateInfo.isUpdateAvailable) textContext.getString(R.string.set_update_ready_value, (updateInfo.latestVersion).toString()) else textContext.getString(R.string.settings_check_updates),
+                            subtitle = when {
+                                updateInfo.isChecking -> textContext.getString(R.string.set_checking_updates)
+                                updateInfo.isUpdateAvailable -> {
+                                    val fileName = updateInfo.downloadFileName
+                                    if (!fileName.isNullOrBlank()) textContext.getString(R.string.set_tap_to_download_value, (fileName).toString()) else textContext.getString(R.string.set_tap_to_download_new_version)
+                                }
+                                !updateInfo.message.isNullOrBlank() -> updateInfo.message.orEmpty()
+                                else -> textContext.getString(R.string.set_current_version_value, (appVersionName(context)).toString())
+                            },
+                            onClick = {
+                                if (updateInfo.isUpdateAvailable) {
+                                    viewModel.openUpdate(context)
+                                } else {
+                                    viewModel.checkForUpdates()
+                                }
+                            },
+                            position = position,
+                            isHighlighted = (highlightedSettingId == "about.check_updates"),
+                        )
                     }
-
-                    Spacer(Modifier.height(14.dp))
-                    SectionLabel(textContext.getString(R.string.set_more_from_us))
-                    Spacer(Modifier.height(8.dp))
-                    MoreFromUsCard(
-                        onOpenUrl = { url ->
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                            if (!startActivitySafely(context, intent)) {
-                                viewModel.showToast(context.getString(R.string.toast_no_browser_plain))
-                            }
-                        }
-                    )
                 }
             }
                     }

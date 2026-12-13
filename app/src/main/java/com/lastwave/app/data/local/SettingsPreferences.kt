@@ -56,7 +56,7 @@ data class CacheClearHistory(
  *  proper nouns — no localization needed. */
 enum class LyricsProvider(val id: String, val title: String, val subtitle: String) {
     AUTO("auto", "Auto", "Fastest word-sync wins, LRCLIB fallback"),
-    LASTWAVE("lastwave", "LastWave Originals", "Word & line-synced lyrics from the official LastWave API"),
+    LASTWAVE("lastwave", "VoidWave Originals", "Word & line-synced lyrics from the official VoidWave API"),
     LRC_RED("lrc_red", "lrc.red", "ISRC-indexed syllable TTML & LRC first"),
     APPLE_MUSIC("apple_music", "Apple Music", "Syllable-synced Apple Music lyrics first"),
     BETTER_LYRICS("better_lyrics", "BetterLyrics", "Word-synced lyrics first"),
@@ -383,7 +383,6 @@ data class MiscSettings(
     val pauseOnZeroVolume: Boolean = false,
     val persistentShuffle: Boolean = false,
     val suppressYouTubeLoginPrompt: Boolean = false,
-    val hasDismissedJoinSupportPrompt: Boolean = false,
     /** Display name used in LastWave Jam sessions. */
     val jamDisplayName: String = "",
     /** Custom Jam WebSocket server URL. */
@@ -400,6 +399,12 @@ data class MiscSettings(
     val useLegacyTrackMenu: Boolean = false,
     /** When true, enables blur effect behind and around song options menus. */
     val useMenuBlur: Boolean = true,
+    /** Completed songs, used only to time the one-time rating prompt. */
+    val completedPlayCount: Int = 0,
+    /** Version code the rating prompt was last dismissed for. */
+    val ratingPromptDismissedVersion: Int = 0,
+    /** Stars the user last gave (0 = never rated). */
+    val ratingStars: Int = 0,
 ) {
     val enabledHttpAddons: List<HttpAddonConfig>
         get() = httpAddons.filter { it.enabled && it.url.isNotBlank() }
@@ -628,7 +633,6 @@ class SettingsPreferences @Inject constructor(
         val PAUSE_ON_ZERO_VOLUME = booleanPreferencesKey("lw_pause_on_zero_volume")
         val PERSISTENT_SHUFFLE = booleanPreferencesKey("persistent_shuffle")
         val SUPPRESS_YOUTUBE_LOGIN_PROMPT = booleanPreferencesKey("lw_suppress_youtube_login_prompt")
-        val HAS_DISMISSED_JOIN_SUPPORT_PROMPT = booleanPreferencesKey("lw_has_dismissed_join_support_prompt")
         val JAM_DISPLAY_NAME = stringPreferencesKey("lw_jam_display_name")
         val JAM_SERVER_URL = stringPreferencesKey("lw_jam_server_url")
         val JAM_ROOM_MODE = stringPreferencesKey("lw_jam_room_mode")
@@ -639,6 +643,9 @@ class SettingsPreferences @Inject constructor(
         val MUSIC_HAPTICS_BATTERY_SAVER = booleanPreferencesKey("lw_music_haptics_battery_saver")
         val USE_LEGACY_TRACK_MENU = booleanPreferencesKey("lw_use_legacy_track_menu")
         val USE_MENU_BLUR = booleanPreferencesKey("lw_use_menu_blur")
+        val COMPLETED_PLAY_COUNT = intPreferencesKey("lw_completed_play_count")
+        val RATING_PROMPT_DISMISSED_VERSION = intPreferencesKey("lw_rating_prompt_dismissed_version")
+        val RATING_STARS = intPreferencesKey("lw_rating_stars")
     }
 
     val settings: Flow<MiscSettings> = dataStore.data
@@ -766,7 +773,6 @@ class SettingsPreferences @Inject constructor(
                 pauseOnZeroVolume = p.readSafely(Keys.PAUSE_ON_ZERO_VOLUME) ?: false,
                 persistentShuffle = p.readSafely(Keys.PERSISTENT_SHUFFLE) ?: false,
                 suppressYouTubeLoginPrompt = p.readSafely(Keys.SUPPRESS_YOUTUBE_LOGIN_PROMPT) ?: false,
-                hasDismissedJoinSupportPrompt = p.readSafely(Keys.HAS_DISMISSED_JOIN_SUPPORT_PROMPT) ?: false,
                 jamDisplayName = p.readSafely(Keys.JAM_DISPLAY_NAME)?.trim().orEmpty(),
                 jamServerUrl = p.readSafely(Keys.JAM_SERVER_URL)?.trim().let { raw ->
                     when {
@@ -782,6 +788,9 @@ class SettingsPreferences @Inject constructor(
                 musicHapticsPauseOnBatterySaver = p.readSafely(Keys.MUSIC_HAPTICS_BATTERY_SAVER) ?: true,
                 useLegacyTrackMenu = p.readSafely(Keys.USE_LEGACY_TRACK_MENU) ?: false,
                 useMenuBlur = p.readSafely(Keys.USE_MENU_BLUR) ?: true,
+                completedPlayCount = p.readSafely(Keys.COMPLETED_PLAY_COUNT) ?: 0,
+                ratingPromptDismissedVersion = p.readSafely(Keys.RATING_PROMPT_DISMISSED_VERSION) ?: 0,
+                ratingStars = p.readSafely(Keys.RATING_STARS) ?: 0,
             )
         }
         // Cold, every one of ~60 collectors (mostly on Main) re-ran this mapping and
@@ -1060,10 +1069,6 @@ class SettingsPreferences @Inject constructor(
         dataStore.edit { it[Keys.SUPPRESS_YOUTUBE_LOGIN_PROMPT] = suppress }
     }
 
-    suspend fun setDismissedJoinSupportPrompt(dismissed: Boolean = true) {
-        dataStore.edit { it[Keys.HAS_DISMISSED_JOIN_SUPPORT_PROMPT] = dismissed }
-    }
-
     suspend fun setPreferLosslessStreaming(enabled: Boolean) {
         dataStore.edit {
             it[Keys.PREFER_LOSSLESS_STREAMING] = enabled
@@ -1235,6 +1240,27 @@ class SettingsPreferences @Inject constructor(
 
     suspend fun setAutoplaySimilarEnabled(enabled: Boolean) {
         dataStore.edit { it[Keys.AUTOPLAY_SIMILAR_ENABLED] = enabled }
+    }
+
+    /** Counts finished songs to time the one-time rating prompt; capped so it never loops. */
+    suspend fun recordCompletedPlay() {
+        dataStore.edit { preferences ->
+            val count = (preferences[Keys.COMPLETED_PLAY_COUNT] ?: 0).coerceAtMost(10_000)
+            preferences[Keys.COMPLETED_PLAY_COUNT] = count + 1
+        }
+    }
+
+    suspend fun dismissRatingPrompt(versionCode: Int) {
+        dataStore.edit { it[Keys.RATING_PROMPT_DISMISSED_VERSION] = versionCode }
+    }
+
+    /** Stores the rating and postpones the next prompt by resetting the play counter. */
+    suspend fun submitRating(stars: Int, versionCode: Int) {
+        dataStore.edit {
+            it[Keys.RATING_STARS] = stars.coerceIn(1, 5)
+            it[Keys.COMPLETED_PLAY_COUNT] = 0
+            it[Keys.RATING_PROMPT_DISMISSED_VERSION] = versionCode
+        }
     }
 
     suspend fun setCrossfadeEnabled(enabled: Boolean) {

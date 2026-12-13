@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.lastwave.app.data.repository.ThemeUiState
+import com.lastwave.app.util.DevicePerformance
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -151,6 +152,16 @@ fun LastWaveTheme(
             // wght axis above, and adjusting the requested weight would only
             // fake-bold it on top.
             val context = LocalContext.current
+            val glassQuality = remember(context) {
+                // FULL only on 8 GB+ devices: the live backdrop capture + lens is the
+                // single most expensive effect in the app. MID/LOW keep the same glass
+                // look through a static backdrop and the reduced blur recipe.
+                if (DevicePerformance.tier(context) == DevicePerformance.Tier.HIGH) {
+                    GlassQuality.FULL
+                } else {
+                    GlassQuality.REDUCED
+                }
+            }
             val defaultFontResolver = LocalFontFamilyResolver.current
             val fontResolver = remember(context, themeState.useBoldFont, themeState.useCustomFont, defaultFontResolver) {
                 if (themeState.useBoldFont && !themeState.useCustomFont &&
@@ -169,6 +180,7 @@ fun LastWaveTheme(
                 LocalFontFamilyResolver provides fontResolver,
                 LocalHapticFeedback provides appHaptics,
                 LocalLiquidGlass provides themeState.liquidGlass,
+                LocalGlassQuality provides glassQuality,
                 LocalMd3NavBar provides themeState.md3NavBar,
                 LocalHideNavTabs provides themeState.hideNavTabs,
                 LocalUseBoldFont provides themeState.useBoldFont,

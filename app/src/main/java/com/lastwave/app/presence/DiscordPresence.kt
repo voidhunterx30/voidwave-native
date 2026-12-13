@@ -84,13 +84,13 @@ object DiscordPresence {
     const val APPLICATION_ID = "1552563991426105414"
 
     /**
-     * Repo the card's buttons open — this Android project, so "Get LastWave"
-     * lands on the native build.
+     * Pages the card's buttons open — the void.dev project and update pages,
+     * so "Get VoidWave" lands on the native build.
      */
-    const val PROJECT_URL = "https://github.com/Clash-Projects/LastWave-Native"
-    const val RELEASES_URL = "$PROJECT_URL/releases"
-    const val DEFAULT_BUTTON_1 = "Listen On LastWave"
-    const val DEFAULT_BUTTON_2 = "Get LastWave"
+    const val PROJECT_URL = com.lastwave.app.VoidDevLinks.VOIDWAVE_URL
+    const val RELEASES_URL = com.lastwave.app.VoidDevLinks.UPDATE_PAGE_URL
+    const val DEFAULT_BUTTON_1 = "Listen On VoidWave"
+    const val DEFAULT_BUTTON_2 = "Get VoidWave"
 
     /** Discord truncates nothing for us: over-long fields are dropped. */
     const val MAX_FIELD = 120
@@ -115,12 +115,11 @@ object DiscordPresence {
 
     /**
      * Brand mark for the card's small badge and the fallback large image —
-     * this project's hosted logo URL. Discord resolves https URLs in asset
-     * slots exactly like Rich Presence asset keys, so no Developer Portal
-     * upload is required.
+     * the logo hosted on void.dev. Discord resolves https URLs in asset slots
+     * exactly like Rich Presence asset keys, so no Developer Portal upload is
+     * required.
      */
-    const val DISCORD_LOGO_URL =
-        "https://raw.githubusercontent.com/Clash-Projects/LastWave-Native/main/assets/lastwave_logo.png"
+    const val DISCORD_LOGO_URL = "https://abhinavzmp.bond/support/voidwave-logo.png"
 
     /** 2 = "Listening to". */
     const val TYPE_LISTENING = 2
@@ -149,7 +148,7 @@ object DiscordPresence {
      */
     fun activityName(title: String): String {
         val trimmed = title.trim()
-        return if (trimmed.isEmpty()) "LastWave" else "LastWave \u00B7 " + clip(trimmed)
+        return if (trimmed.isEmpty()) "VoidWave" else "VoidWave \u00B7 " + clip(trimmed)
     }
 
     /**
@@ -162,7 +161,7 @@ object DiscordPresence {
      * visible on both platforms, so the audio format never depends on hovering.
      */
     fun stateLine(artist: String, album: String?, quality: String): String {
-        val head = artist.trim().ifEmpty { album?.trim()?.takeIf { it.isNotEmpty() } ?: "LastWave" }
+        val head = artist.trim().ifEmpty { album?.trim()?.takeIf { it.isNotEmpty() } ?: "VoidWave" }
         return clip(if (quality.isEmpty()) head else "$head \u00B7 $quality", MAX_STATE)
     }
 
@@ -318,10 +317,10 @@ object DiscordPresence {
         // audio-format line in the brand badge's tooltip.
         val smallText = clip(
             when {
-                !playing && quality.isEmpty() -> "LastWave \u00B7 Paused"
-                !playing -> "LastWave \u00B7 Paused \u00B7 $quality"
-                quality.isEmpty() -> "LastWave"
-                else -> "LastWave \u00B7 $quality"
+                !playing && quality.isEmpty() -> "VoidWave \u00B7 Paused"
+                !playing -> "VoidWave \u00B7 Paused \u00B7 $quality"
+                quality.isEmpty() -> "VoidWave"
+                else -> "VoidWave \u00B7 $quality"
             },
         )
 

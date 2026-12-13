@@ -1,6 +1,6 @@
-# Contributing to LastWave
+# Contributing to VoidWave
 
-Thank you for your interest in contributing to LastWave. This document outlines the development workflow, code standards, and submission guidelines.
+Thank you for your interest in contributing to VoidWave. This document outlines the development workflow, code standards, and submission guidelines.
 
 ## Code of Conduct
 
@@ -16,14 +16,12 @@ All contributors are expected to adhere to the [Code of Conduct](CODE_OF_CONDUCT
 
 ### Cloning the Repository
 ```bash
-git clone https://github.com/Clash-Projects/LastWave-native.git
-cd LastWave-native
+git clone <repository-url> voidwave-native
+cd voidwave-native
 ```
 
-### Community & Questions
-For real-time development discussion and support:
-* Telegram Channel: https://t.me/clashprojects
-* Discussion Group: https://t.me/clashdiscussion
+### Questions
+Open an issue in this repository or use the support page at https://abhinavzmp.bond/support/.
 
 ### Local Configuration
 Copy `.env.example` to `.env` to supply build-time environment properties:
@@ -33,7 +31,7 @@ cp .env.example .env
 
 ## Architecture Overview
 
-LastWave is built using modern Android architecture patterns:
+VoidWave is built using modern Android architecture patterns:
 * **UI Layer:** Jetpack Compose, Material 3, Navigation Compose.
 * **Audio Engine:** ExoPlayer / Media3 with Jellyfin FFmpeg software decoders and custom C++ DSP processing (`AudioEngine.cpp`).
 * **Dependency Injection:** Dagger Hilt.

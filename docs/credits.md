@@ -1,8 +1,6 @@
 # Credits
 
-Here are many more who helped us a lot, thankuuuuuuuuu >3333
-
-Everyone and everything LastWave builds on, in one place.
+Open-source projects, libraries and free services that VoidWave builds on.
 
 ## Open-source projects
 
@@ -44,23 +42,3 @@ Everyone and everything LastWave builds on, in one place.
 - **[Libre.fm](https://libre.fm/)**: open scrobbling
 - **[lastfm.ghan.nl](https://lastfm.ghan.nl/)** & **[mainstream.ghan.nl](https://mainstream.ghan.nl/)**: scrobble CSV exports
 - **[lrc.red](https://lrc.red/)**: community synced lyrics
-
-## Sister projects
-
-- **[LastWave Desktop](https://github.com/Clash-Projects/LastWave-Desktop)**: client order and resolver ideas shared with Native
-- **[LastWave-X](https://github.com/Clash-Projects/LastWave-X)**: auto-Premium stream detection
-- **[LastWave Lyrics API](https://github.com/Clash-Projects/LastWaveLyricsAPI)**: LastWave's own lyrics server
-
-## People
-
-Everyone who has committed to LastWave Native, including those the contributors graph misses:
-
-Aadit-A, Ajisth Singh (ajisth69), Aman Raj Aryan, Andrea, Arunkumar-Anbazhagan, aurabreaker7, Centurion-Rome, clonion,
-Code-withAni, Deku-iuto.Rudra, Dhananjay, Duxtami, Goyam (masivoTosan), JacksonJones2003, Jaival, Karnaa~~~,
-Kehan Liyanage (SYR3X), legendjunior0, liongalahad, Luca Tramacere, mallula, Matt Van Horn, Mertcan Atmaca,
-Mrinmoy Haloi, Musaibbhat120605, NONDEADER, Nox-Wizard-py, Pan, Pedro Flores, Rabkaps, Rahul Kumar, Rajat,
-RecurSID, Robin, Sahan C Poojari (Sahank29), sawongam, shaktixdev, Shreyas, Simone20031,
-sing8513sheridancollegeca-spec, sinisterchill, Srishanth Goud, Sudheer, Vin, Vishnuu S, wiwek13, xppenTC,
-Yadnesh Teli, yash ajay magar, 𝗔𝘆𝘂𝘀𝗵 𝗞
-
-[All contributors on GitHub](https://github.com/Clash-Projects/LastWave-Native/graphs/contributors)

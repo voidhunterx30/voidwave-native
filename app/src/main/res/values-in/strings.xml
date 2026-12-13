@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">LastWave</string>
-    <string name="widget_name">Pemutar LastWave</string>
+    <string name="app_name">VoidWave</string>
+    <string name="widget_name">Pemutar VoidWave</string>
     <string name="widget_description">Sampul, detail lagu, dan kontrol pemutaran untuk semua aplikasi media</string>
 
     <string name="nav_feed">Beranda</string>
@@ -11,7 +11,7 @@
     <string name="update_available">Pembaruan tersedia</string>
     <string name="update">Perbarui</string>
     <string name="dismiss_update">Abaikan pembaruan</string>
-    <string name="update_ready_to_install">LastWave v%1$s siap dipasang</string>
+    <string name="update_ready_to_install">VoidWave v%1$s siap dipasang</string>
 
     <string name="settings">Pengaturan</string>
     <string name="settings_section_language">Bahasa</string>
@@ -92,12 +92,9 @@
     <string name="settings_restore_sub">Muat cadangan atau JSON playlist</string>
 
     <string name="settings_section_about">Tentang</string>
-    <string name="settings_updates_support">Pembaruan &amp; Dukungan</string>
-    <string name="settings_more_from_us">Lainnya dari kami</string>
     <string name="settings_diagnostics">Ekspor diagnostik</string>
     <string name="settings_diagnostics_sub">Bagikan log untuk pemecahan masalah</string>
     <string name="settings_check_updates">Periksa pembaruan</string>
-    <string name="settings_source_code">Kode sumber</string>
 
     <string name="common_cancel">Batal</string>
     <string name="common_done">Selesai</string>
@@ -116,7 +113,7 @@
     <string name="dialog_clear_all_text">Ini menghapus kredensial, playlist, dan data cache. Tidak dapat dibatalkan.</string>
     <string name="dialog_clear_all_confirm">Hapus semua</string>
     <string name="dialog_disconnect_yt_title">Putuskan YouTube Music?</string>
-    <string name="dialog_disconnect_yt_text">Playlist yang sudah dicerminkan ke akun tetap ada, tetapi LastWave berhenti menyinkronkan dan melupakan koneksi.</string>
+    <string name="dialog_disconnect_yt_text">Playlist yang sudah dicerminkan ke akun tetap ada, tetapi VoidWave berhenti menyinkronkan dan melupakan koneksi.</string>
     <string name="dialog_logout_title">Keluar dari Last.fm?</string>
     <string name="dialog_logout_text">Playlist dan data cache Anda tetap disimpan.</string>
     <string name="common_save">Simpan</string>
@@ -258,7 +255,7 @@
     <string name="desc_repeat">Ulangi</string>
     <string name="desc_play_pause">Putar atau jeda</string>
 
-    <string name="widget_obsidian_name">LastWave Kaca Obsidian</string>
+    <string name="widget_obsidian_name">VoidWave Kaca Obsidian</string>
     <string name="widget_obsidian_description">Pemutar kaca obsidian buram dengan kedalaman tembus pandang dan tepi kristal</string>
     <string name="nav_generator">Pembangkit</string>
     <string name="settings_downloads_sub_custom">%1$d lagu • %2$s • %3$s</string>
@@ -754,7 +751,7 @@
     <string name="set_lfm_disc_title">Putuskan sambungan Last.fm?</string>
     <string name="set_lfm_disc_text">Permasalahan global terhenti. Statistik Anda beralih ke riwayat mendengarkan lokal — tidak ada yang dihapus.</string>
     <string name="set_lfm_disc_btn">Putuskan sambungan</string>
-    <string name="set_about_title">LastWave</string>
+    <string name="set_about_title">VoidWave</string>
     <string name="set_color_title">Warna Khusus</string>
     <string name="set_hue">Warna</string>
     <string name="set_sat">Saturasi</string>
@@ -763,7 +760,7 @@
     <string name="set_eq_enable">Aktifkan Ekualiser</string>
     <string name="set_eq_custom">Adat</string>
     <string name="set_yt_channel">Saluran YouTube</string>
-    <string name="set_yt_channel_sub">Pilih perpustakaan, suka &amp; riwayat saluran mana yang digunakan LastWave</string>
+    <string name="set_yt_channel_sub">Pilih perpustakaan, suka &amp; riwayat saluran mana yang digunakan VoidWave</string>
     <string name="set_yt_loading">Memuat saluran…</string>
     <string name="set_yt_empty_title">Tidak ada saluran yang ditemukan</string>
     <string name="set_yt_empty_sub">Periksa koneksi Anda, lalu coba lagi.</string>
@@ -801,16 +798,11 @@
     <string name="set_usb_old">Membutuhkan Android 10 atau lebih baru</string>
     <string name="set_usb_on">Arahkan usbdevfs ke DAC • Bit-Perfect mengaktifkan ini secara otomatis</string>
     <string name="set_usb_off">Mati • Membutuhkan USB DAC dan Bit-Perfect (atau tombol ini)</string>
-    <string name="set_yt_hist_on">Pada • lagu yang Anda dengarkan di LastWave, termasuk lossless &amp; unduhan, muncul di riwayat YouTube Music Anda</string>
-    <string name="set_yt_hist_off">Nonaktif • mendengarkan di LastWave tetap berada di luar riwayat YouTube Music Anda</string>
+    <string name="set_yt_hist_on">Pada • lagu yang Anda dengarkan di VoidWave, termasuk lossless &amp; unduhan, muncul di riwayat YouTube Music Anda</string>
+    <string name="set_yt_hist_off">Nonaktif • mendengarkan di VoidWave tetap berada di luar riwayat YouTube Music Anda</string>
     <string name="set_discord_title">Kehadiran Kaya Perselisihan</string>
     <string name="set_discord_on">Di • trek, kualitas, dan sampul Anda ditampilkan di profil Discord Anda</string>
-    <string name="set_discord_off">Nonaktif • LastWave tetap berada di luar profil Discord Anda</string>
-    <string name="set_tg_sub">Bergabunglah dengan @clashprojects di Telegram</string>
-    <string name="set_discord_support">Dukungan Perselisihan</string>
-    <string name="set_discord_support_sub">Bergabunglah dengan komunitas Perselisihan kami</string>
-    <string name="set_more_apps_sub">Bergabunglah dengan @MaterialYouApp di Telegram</string>
-    <string name="toast_no_browser_tg">Tidak ada browser atau aplikasi Telegram yang kompatibel yang tersedia</string>
+    <string name="set_discord_off">Nonaktif • VoidWave tetap berada di luar profil Discord Anda</string>
     <string name="toast_no_browser">Tidak ada browser yang kompatibel tersedia</string>
     <string name="toast_no_browser_plain">Tidak ada peramban yang tersedia</string>
     <string name="toast_no_browser_lfm">Tidak ada browser yang tersedia untuk menghubungkan Last.fm</string>
@@ -831,9 +823,9 @@
     <string name="toast_sync_fail">Sinkronisasi daftar putar gagal: %1$s</string>
     <string name="toast_synced">Daftar putar %1$d yang disinkronkan dari JSON lokal</string>
     <string name="toast_restored">Daftar putar %1$d yang dipulihkan%2$s</string>
-    <string name="toast_newer_backup">Cadangan ini dibuat dengan versi LastWave yang lebih baru</string>
-    <string name="toast_not_backup">File itu tidak terlihat seperti cadangan LastWave</string>
-    <string name="toast_not_json">Itu bukan JSON cadangan atau playlist LastWave</string>
+    <string name="toast_newer_backup">Cadangan ini dibuat dengan versi VoidWave yang lebih baru</string>
+    <string name="toast_not_backup">File itu tidak terlihat seperti cadangan VoidWave</string>
+    <string name="toast_not_json">Itu bukan JSON cadangan atau playlist VoidWave</string>
     <string name="toast_empty_file">File yang dipilih kosong atau tidak dapat dibaca</string>
     <string name="toast_restore_fail">Pemulihan gagal: %1$s</string>
     <string name="toast_restore_read">Pulihkan kesalahan baca: %1$s</string>
@@ -865,7 +857,7 @@
     <string name="set_cat_data">Data &amp; Penyimpanan</string>
     <string name="set_cat_data_sub">Pencadangan &amp; Pemulihan, Pembersihan cache, riwayat CSV, Reset data</string>
     <string name="set_cat_about">Tentang &amp; Sistem</string>
-    <string name="set_cat_about_sub">Bahasa aplikasi, Pembaruan, Komunitas, Diagnostik, Kode sumber</string>
+    <string name="set_cat_about_sub">Bahasa aplikasi, Pembaruan, Portofolio, Dukungan, dan Diagnostik</string>
     <string name="set_dlq_suffix">Tanpa Rugi &amp; YouTube</string>
     <string name="set_battery_restricted">Dibatasi • Ketuk untuk mengecualikan dari Samsung Device Care / aplikasi tidur</string>
     <string name="set_clarity_bypass">Bypass Spasial Kejelasan</string>
@@ -1024,7 +1016,7 @@
     <string name="lyshare_color_white">Putih</string>
     <string name="lyshare_color_black">Hitam</string>
     <string name="lyshare_color_accent">Aksen</string>
-    <string name="lyshare_color_brand">LastWave Lime</string>
+    <string name="lyshare_color_brand">VoidWave Lime</string>
     <string name="lyshare_accessibility_line_selected">Dipilih, baris %1$d dari %2$d</string>
     <string name="lyshare_accessibility_line_unselected">Baris %1$d dari %2$d</string>
 

@@ -24,7 +24,7 @@ import com.lastwave.core.sync.WearPlaylistItem
 @Composable
 fun HomeScreen(connected: Boolean, outputOnWatch: Boolean, onRetry: () -> Unit, onNowPlaying: () -> Unit,
     onToggleOutput: () -> Unit, onPlaylists: () -> Unit, onQueue: () -> Unit) {
-    WatchList("LastWave") {
+    WatchList("VoidWave") {
         if (!connected && !outputOnWatch) item { WatchAction("Phone not connected", "Retry connection", onRetry) }
         item { WatchAction("Now Playing", if (outputOnWatch) "Play independently" else "Control playback", onNowPlaying) }
         item { WatchAction(if (outputOnWatch) "Playing on this watch" else "Playing on your phone",
@@ -39,7 +39,7 @@ fun BrowseScreen(playlists: List<WearPlaylistItem>, connected: Boolean,
     onRetry: () -> Unit, onOpenPlaylist: (WearPlaylistItem) -> Unit, standalone: Boolean = false) {
     WatchList("Playlists") {
         if (!connected && !standalone) item { WatchAction("Phone not connected", "Retry connection", onRetry) }
-        if (playlists.isEmpty()) item { WatchMessage("Choose playlists in LastWave phone settings > Wear OS") }
+        if (playlists.isEmpty()) item { WatchMessage("Choose playlists in VoidWave phone settings > Wear OS") }
         items(playlists, key = { it.id }) { playlist ->
             FilledTonalButton(onClick = { onOpenPlaylist(playlist) }, modifier = Modifier.fillMaxWidth(),
                 icon = if (playlist.artworkUrl == null) null else { {

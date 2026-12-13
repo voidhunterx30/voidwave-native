@@ -6,4 +6,5 @@
     <string name="moods_empty">No hay nada por ahora. Vuelve a intentarlo más tarde.</string>
     <string name="moods_retry">Reintentar</string>
     <string name="moods_loading">Cargando estados de ánimo y géneros</string>
+    <string name="set_checking_updates">Comprobando void.dev...</string>
 </resources>

@@ -359,8 +359,7 @@ class MusicPlayer @Inject constructor(
      * audition has released its player.
      */
     private val swapProbesConcurrent: Boolean by lazy {
-        val activityManager = appContext.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
-        activityManager?.isLowRamDevice != true
+        !com.lastwave.app.util.DevicePerformance.isMemoryConstrained(appContext)
     }
     /** Selected track's fallback resolve, kept briefly after a provider win. */
     @Volatile internal var startupFallbackJob: Job? = null
@@ -431,6 +430,14 @@ class MusicPlayer @Inject constructor(
     internal var radioQueueLoadJob: Job? = null
     private val radioQueueMutex = Mutex()
     internal var radioQueueActive = false
+    /**
+     * Set when the user asked for the "next" song while nothing is queued yet
+     * (a one-song radio queue). The in-flight/fresh radio load then starts the
+     * first appended track instead of leaving the finished song selected, so
+     * Next never replays the song that just ended.
+     */
+    @Volatile
+    private var radioAdvanceAfterAppend = false
     private val radioUsedSeeds = ConcurrentHashMap.newKeySet<String>()
     @Volatile
     private var currentRadioContinuationToken: String? = null
@@ -1356,6 +1363,9 @@ class MusicPlayer @Inject constructor(
             // paths don't record â€” manual seeks arrive as SEEK, not AUTO.
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
                 recordHistory(_state.value.current?.mediaIdKey())
+                // Engagement for the one-time rating prompt: one write per
+                // finished song, off the playback thread.
+                applicationScope.launch { settingsPreferences.recordCompletedPlay() }
                 // Repeat-all + shuffle wrapped to the first song: deal a new
                 // queue order, or every round replays the same sequence.
                 if (logicalShuffleEnabled && player.repeatMode == Player.REPEAT_MODE_ALL &&
@@ -2978,7 +2988,7 @@ class MusicPlayer @Inject constructor(
 
     fun play(
         track: PlayableTrack,
-        sourceLabel: String = "LastWave",
+        sourceLabel: String = "VoidWave",
         startRadio: Boolean = true,
         startPositionMs: Long = 0L,
         playWhenReady: Boolean = true,
@@ -3015,7 +3025,7 @@ class MusicPlayer @Inject constructor(
     fun playQueue(
         tracks: List<PlayableTrack>,
         startIndex: Int = 0,
-        sourceLabel: String = "LastWave",
+        sourceLabel: String = "VoidWave",
         startShuffled: Boolean = false,
         enableRadioContinuation: Boolean = false,
     ) {
@@ -3082,7 +3092,7 @@ class MusicPlayer @Inject constructor(
         tracks: List<PlayableTrack>,
         startIndex: Int,
         endlessDiscover: Boolean,
-        sourceLabel: String = if (endlessDiscover) "Discover" else "LastWave",
+        sourceLabel: String = if (endlessDiscover) "Discover" else "VoidWave",
         startShuffled: Boolean = false,
         enableRadioContinuation: Boolean = false,
         preserveQueueOrder: Boolean = false,
@@ -3646,8 +3656,37 @@ class MusicPlayer @Inject constructor(
         }
         if (player.playbackState == Player.STATE_IDLE) player.prepare()
         if (player.playbackState == Player.STATE_ENDED) {
-            seekTo(0)
-            player.prepare()
+            // A finished one-song queue used to restart the same song here.
+            // The play button after the end means "keep going": take the next
+            // queued item, else ask radio for a similar song, and replay only
+            // when neither exists (repeat-one or auto-play switched off).
+            val repeatOne = player.repeatMode == Player.REPEAT_MODE_ONE ||
+                _state.value.repeatMode == Player.REPEAT_MODE_ONE
+            val next = player.nextMediaItemIndex
+            val currentTrack = player.currentMediaItem?.toPlayableTrack()
+            when {
+                repeatOne -> {
+                    seekTo(0)
+                    player.prepare()
+                }
+                next != C.INDEX_UNSET && next != player.currentMediaItemIndex &&
+                    next in 0 until player.mediaItemCount -> {
+                    resolveAndPlayQueueItem(next)
+                    return@onMain
+                }
+                autoplaySimilarEnabled && currentTrack != null &&
+                    currentTrack.mediaType == MediaType.SONG &&
+                    (radioQueueActive || player.mediaItemCount <= 1) -> {
+                    radioQueueActive = true
+                    _state.update { it.copy(isEndlessQueue = true) }
+                    startRadioQueue(currentTrack, resumePlaybackImmediately = true)
+                    return@onMain
+                }
+                else -> {
+                    seekTo(0)
+                    player.prepare()
+                }
+            }
         }
         outgoingPlayer?.play()
         player.play()
@@ -4262,6 +4301,16 @@ class MusicPlayer @Inject constructor(
             if (logical != C.INDEX_UNSET) logical else engineNext
         } else {
             engineNext
+        }
+        // One-song radio queue: the only logical "next" is the song that just
+        // ended. Replaying it is the exact bug users report ("it restarts the
+        // same song"). Ask the radio for the following tracks and start the
+        // first one once they land.
+        if (radioQueueActive && player.mediaItemCount <= 1 &&
+            (index == null || index == C.INDEX_UNSET || index == pendingState.currentIndex)
+        ) {
+            requestRadioAdvance(fromIndex)
+            return@onMain
         }
         if (index == null || index == C.INDEX_UNSET) {
             if (pendingState.shuffleEnabled && !persistentShufflePref && pendingState.repeatMode == Player.REPEAT_MODE_OFF) {
@@ -5296,6 +5345,7 @@ class MusicPlayer @Inject constructor(
 
     private fun disableRadioQueue() {
         radioQueueActive = false
+        radioAdvanceAfterAppend = false
         radioQueueLoadJob?.cancel()
         radioQueueLoadJob = null
         radioUsedSeeds.clear()
@@ -5520,7 +5570,11 @@ class MusicPlayer @Inject constructor(
                         emptyList()
                     }
 
-                    if (toAdd.isEmpty() || !radioQueueActive || expectedGeneration != playRequestGeneration.get()) return@withLock
+                    if (toAdd.isEmpty()) {
+                        radioAdvanceAfterAppend = false
+                        return@withLock
+                    }
+                    if (!radioQueueActive || expectedGeneration != playRequestGeneration.get()) return@withLock
 
                     withContext(Dispatchers.Main.immediate) {
                         if (!radioQueueActive || !playerDelegate.isInitialized() || expectedGeneration != playRequestGeneration.get()) return@withContext
@@ -5545,7 +5599,9 @@ class MusicPlayer @Inject constructor(
                             _state.update { it.copy(isEndlessQueue = true) }
                             enrichUpcomingQueue(player.currentMediaItemIndex)
 
-                            if (player.playbackState == Player.STATE_ENDED || resumePlaybackImmediately) {
+                            val advance = radioAdvanceAfterAppend
+                            radioAdvanceAfterAppend = false
+                            if (player.playbackState == Player.STATE_ENDED || resumePlaybackImmediately || advance) {
                                 val nextToPlay = previousCount.coerceIn(0, player.mediaItemCount - 1)
                                 android.util.Log.i("MusicPlayer", "Queue expired/started: auto-resuming endless playback at index $nextToPlay")
                                 resolveAndPlayQueueItem(nextToPlay)
@@ -5561,6 +5617,20 @@ class MusicPlayer @Inject constructor(
                 }
             }
         }
+    }
+
+    /**
+     * Asks the radio to grow the queue and remembers that the first new item
+     * must start playing as soon as it arrives. Used by Next on a one-song
+     * queue: without the intent the append only preloads and the finished
+     * song stays selected until the user taps again.
+     */
+    @MainThread
+    private fun requestRadioAdvance(currentIndex: Int) {
+        if (!radioQueueActive || !autoplaySimilarEnabled) return
+        radioAdvanceAfterAppend = true
+        if (radioQueueLoadJob?.isActive == true) return
+        extendRadioQueueIfNeeded(currentIndex, forceIfAtEnd = true)
     }
 
     private fun extendRadioQueueIfNeeded(currentIndex: Int, forceIfAtEnd: Boolean = false) {
@@ -5584,7 +5654,11 @@ class MusicPlayer @Inject constructor(
                     if (!playerDelegate.isInitialized()) emptyList()
                     else (0 until player.mediaItemCount).map { player.getMediaItemAt(it).toPlayableTrack() }
                 }
-                if (currentQueue.isEmpty() || !radioQueueActive || expectedGeneration != playRequestGeneration.get()) return@launch
+                if (currentQueue.isEmpty()) {
+                    radioAdvanceAfterAppend = false
+                    return@launch
+                }
+                if (!radioQueueActive || expectedGeneration != playRequestGeneration.get()) return@launch
 
                 val knownVideoIds = currentQueue.mapNotNullTo(mutableSetOf()) { it.videoId }
                 val knownKeys = currentQueue.mapTo(mutableSetOf()) { it.queueKey() }
@@ -5677,7 +5751,11 @@ class MusicPlayer @Inject constructor(
                     reseedWithLastQueueSong(currentQueue, knownVideoIds, knownKeys, knownSongKeys, emptySet())
                 } else toAdd
 
-                if (finalToAdd.isEmpty() || !radioQueueActive || expectedGeneration != playRequestGeneration.get()) return@launch
+                if (finalToAdd.isEmpty()) {
+                    radioAdvanceAfterAppend = false
+                    return@launch
+                }
+                if (!radioQueueActive || expectedGeneration != playRequestGeneration.get()) return@launch
 
                 withContext(Dispatchers.Main.immediate) {
                     if (!radioQueueActive || !playerDelegate.isInitialized() || expectedGeneration != playRequestGeneration.get()) return@withContext
@@ -5692,7 +5770,9 @@ class MusicPlayer @Inject constructor(
                         _state.update { it.copy(isEndlessQueue = true) }
                         enrichUpcomingQueue(player.currentMediaItemIndex)
 
-                        if (player.playbackState == Player.STATE_ENDED) {
+                        val advance = radioAdvanceAfterAppend
+                        radioAdvanceAfterAppend = false
+                        if (player.playbackState == Player.STATE_ENDED || advance) {
                             val nextToPlay = previousCount.coerceIn(0, player.mediaItemCount - 1)
                             android.util.Log.i("MusicPlayer", "End of queue reached: auto-resuming infinite playback at index $nextToPlay")
                             resolveAndPlayQueueItem(nextToPlay)
@@ -5792,6 +5872,7 @@ class MusicPlayer @Inject constructor(
                 return
             }
             if (radioQueueActive) {
+                radioAdvanceAfterAppend = true
                 extendRadioQueueIfNeeded(currentIndex, forceIfAtEnd = true)
                 return
             }
@@ -5844,6 +5925,26 @@ class MusicPlayer @Inject constructor(
             _state.update { it.copy(isPlaying = false, isBuffering = false) }
             persistPlaybackSession()
             return
+        }
+        // YouTube radio can still answer with the finished song under another
+        // upload ("Song (Official Video)" / "- Topic"). Never make that the
+        // "next" track: it reads as the same song restarting.
+        if (radioQueueActive) {
+            val finished = currentMediaItem?.toPlayableTrack() ?: return
+            var probe = nextIndex
+            var skips = 0
+            while (probe != C.INDEX_UNSET && probe != currentIndex &&
+                probe in 0 until player.mediaItemCount && skips++ < player.mediaItemCount
+            ) {
+                if (!PureRadioQueue.isSameSong(finished, player.getMediaItemAt(probe).toPlayableTrack())) break
+                probe = timeline.getNextWindowIndex(probe, player.repeatMode, player.shuffleModeEnabled)
+            }
+            if (probe == C.INDEX_UNSET || probe == currentIndex) {
+                radioAdvanceAfterAppend = true
+                extendRadioQueueIfNeeded(currentIndex, forceIfAtEnd = true)
+                return
+            }
+            nextIndex = probe
         }
         resolveAndPlayQueueItem(nextIndex)
     }

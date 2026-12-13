@@ -1,7 +1,5 @@
 package com.lastwave.app.ui.theme
 
-import android.app.ActivityManager
-import android.content.Context
 import android.os.Build
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -56,7 +54,6 @@ import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
@@ -67,6 +64,7 @@ import androidx.compose.ui.util.lerp
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberCanvasBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
@@ -134,10 +132,19 @@ val LocalMd3NavBar = staticCompositionLocalOf { false }
 val LocalLiquidGlassBackdrop = compositionLocalOf<Backdrop?> { null }
 
 /** Separate source for overlays; kept for call-site compat, same type as backdrop. */
-val LocalLiquidGlassOverlayBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
+val LocalLiquidGlassOverlayBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 
 /** Content-brightness hint, kept for compat (native recipe does not need it). */
 val LocalLiquidGlassContentBrightness = compositionLocalOf { 0f }
+
+/**
+ * Blur/lens budget. 4 GB phones get [GlassQuality.REDUCED]: the surface still
+ * frosts, but skips the lens pass and the extra press blur that dominate GPU
+ * time on a mid-range Adreno/Mali.
+ */
+enum class GlassQuality { FULL, REDUCED }
+
+val LocalGlassQuality = staticCompositionLocalOf { GlassQuality.FULL }
 
 /** Typealiases for clean, unified Backdrop types (mirrors PlatformBackdrop). */
 typealias LayerBackdrop = LayerBackdrop
@@ -164,6 +171,44 @@ fun rememberBackdrop(color: Color): LayerBackdrop? =
         drawRect(color)
         drawContent()
     }
+
+/**
+ * Static stand-in for the live window capture used by [GlassQuality.REDUCED].
+ *
+ * Glass surfaces still get the same tint, sheen, rim and (reduced) frost, but they
+ * sample this fixed gradient instead of re-recording the scrolling screen every
+ * frame. That capture is what made the mini player, nav bar and headers expensive
+ * on 4-6 GB phones; the gradient keeps the liquid-glass language without it.
+ */
+// The library's CanvasBackdrop type is internal, so static backdrops are
+// recognised by identity instead. Weak keys: a backdrop that leaves composition
+// must not be kept alive. Backdrop does not override equals, so this is identity.
+private val staticGlassBackdrops: MutableMap<Backdrop, Unit> =
+    java.util.Collections.synchronizedMap(java.util.WeakHashMap())
+
+/** True when [backdrop] is the fixed gradient from [rememberStaticGlassBackdrop]. */
+internal fun isStaticGlassBackdrop(backdrop: Backdrop): Boolean =
+    staticGlassBackdrops.containsKey(backdrop)
+
+@Composable
+fun rememberStaticGlassBackdrop(): Backdrop {
+    val background = MaterialTheme.colorScheme.background
+    val sheen = MaterialTheme.colorScheme.surfaceContainerHigh
+    return androidx.compose.runtime.key(background, sheen) {
+        val backdrop = rememberCanvasBackdrop {
+            drawRect(background)
+            drawRect(
+                brush = Brush.verticalGradient(
+                    0f to sheen.copy(alpha = 0.42f),
+                    0.55f to sheen.copy(alpha = 0.14f),
+                    1f to Color.Transparent,
+                ),
+            )
+        }
+        remember(backdrop) { staticGlassBackdrops[backdrop] = Unit }
+        backdrop
+    }
+}
 
 /**
  * Continuous-curvature squircle (G2 superellipse) implementing [CornerBasedShape].
@@ -410,13 +455,10 @@ fun isDeviceGlassCapable(): Boolean {
     val view = LocalView.current
     if (view.isInEditMode) return false
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
-    if (!view.isHardwareAccelerated) return false
-    val context = LocalContext.current
-    val am = remember(context) {
-        runCatching { context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager }.getOrNull()
-    }
-    if (am?.isLowRamDevice == true) return false
-    return true
+    // Low-RAM devices are not excluded: they get GlassQuality.REDUCED and every
+    // live capture is swapped for a static gradient, so glass stays a cheap pane
+    // instead of disappearing.
+    return view.isHardwareAccelerated
 }
 
 @Composable
@@ -494,6 +536,10 @@ private object GlassRecipe {
     const val BLUR_BRIGHT_DP = 20f
     const val BLUR_DARK_DP = 6f
 
+    const val REDUCED_BLUR_BASE_DP = 7f
+    const val REDUCED_BLUR_BRIGHT_DP = 11f
+    const val REDUCED_BLUR_DARK_DP = 4f
+
     const val BRIGHTNESS = 0.05f
     const val CONTRAST = 1f
     const val SATURATION = 1.1f
@@ -523,6 +569,7 @@ fun Modifier.drawInteractiveGlass(
     maxScrim: Float = GlassRecipe.MAX_SCRIM,
     chromaticAberration: Boolean = false,
     backdropAlpha: Float = 1f,
+    reducedEffects: Boolean = false,
 ): Modifier =
     this
         .drawBackdrop(
@@ -532,35 +579,37 @@ fun Modifier.drawInteractiveGlass(
             effects = {
                 val l = (luminanceAnimation * 2f - 1f).let { sign(it) * it * it }
                 val press = interaction?.pressProgress ?: 0f
+                val baseBlur = if (reducedEffects) GlassRecipe.REDUCED_BLUR_BASE_DP else GlassRecipe.BLUR_BASE_DP
+                val brightBlur = if (reducedEffects) GlassRecipe.REDUCED_BLUR_BRIGHT_DP else GlassRecipe.BLUR_BRIGHT_DP
+                val darkBlur = if (reducedEffects) GlassRecipe.REDUCED_BLUR_DARK_DP else GlassRecipe.BLUR_DARK_DP
                 colorControls(
                     brightness = GlassRecipe.BRIGHTNESS,
                     contrast = GlassRecipe.CONTRAST,
                     saturation = GlassRecipe.SATURATION,
                 )
-                blur(
-                    (
-                        if (l > 0f) {
-                            lerp(
-                                GlassRecipe.BLUR_BASE_DP.dp.toPx(),
-                                GlassRecipe.BLUR_BRIGHT_DP.dp.toPx(),
-                                l,
-                            )
-                        } else {
-                            lerp(
-                                GlassRecipe.BLUR_BASE_DP.dp.toPx(),
-                                GlassRecipe.BLUR_DARK_DP.dp.toPx(),
-                                -l,
-                            )
-                        }
-                    ) * blurScale + GlassRecipe.PRESS_BLUR_DP.dp.toPx() * press,
-                )
-                lens(
-                    size.minDimension / GlassRecipe.LENS_DIVISOR +
-                        GlassRecipe.PRESS_BLUR_DP.dp.toPx() * press,
-                    size.minDimension / 2f,
-                    depthEffect = false,
-                    chromaticAberration = chromaticAberration,
-                )
+                // A static gradient (the reduced-quality stand-in) is already smooth:
+                // blurring it changes nothing visible but still costs a full render pass
+                // on every redraw. Keep the pass only for live captured content.
+                if (!isStaticGlassBackdrop(backdrop)) {
+                    blur(
+                        (
+                            if (l > 0f) {
+                                lerp(baseBlur.dp.toPx(), brightBlur.dp.toPx(), l)
+                            } else {
+                                lerp(baseBlur.dp.toPx(), darkBlur.dp.toPx(), -l)
+                            }
+                        ) * blurScale + if (reducedEffects) 0f else GlassRecipe.PRESS_BLUR_DP.dp.toPx() * press,
+                    )
+                }
+                if (!reducedEffects) {
+                    lens(
+                        size.minDimension / GlassRecipe.LENS_DIVISOR +
+                            GlassRecipe.PRESS_BLUR_DP.dp.toPx() * press,
+                        size.minDimension / 2f,
+                        depthEffect = false,
+                        chromaticAberration = chromaticAberration,
+                    )
+                }
             },
             onDrawBackdrop = { drawBackdrop ->
                 drawBackdrop()
@@ -630,6 +679,7 @@ fun Modifier.headerLiquidGlass(
 ): Modifier {
     if (!LocalLiquidGlass.current || !isLiquidGlassBackdropSupported()) return this
     val isDark = LocalIsDarkTheme.current
+    val reduced = LocalGlassQuality.current == GlassQuality.REDUCED
     return this.drawBackdrop(
         backdrop = backdrop,
         shape = { lensSafeGlassShape(shape) },
@@ -640,12 +690,19 @@ fun Modifier.headerLiquidGlass(
                 contrast = 1f,
                 saturation = HeaderGlassRecipe.SATURATION,
             )
-            blur(HeaderGlassRecipe.BLUR_DP.dp.toPx())
-            lens(
-                HeaderGlassRecipe.LENS_HEIGHT_DP.dp.toPx().coerceAtMost(size.minDimension / 3f),
-                HeaderGlassRecipe.LENS_AMOUNT_DP.dp.toPx().coerceAtMost(size.minDimension / 2f),
-                false,
-            )
+            // Static gradient stand-in: nothing to blur, so skip the render pass.
+            if (!isStaticGlassBackdrop(backdrop)) {
+                blur(
+                    (if (reduced) HeaderGlassRecipe.REDUCED_BLUR_DP else HeaderGlassRecipe.BLUR_DP).dp.toPx(),
+                )
+            }
+            if (!reduced) {
+                lens(
+                    HeaderGlassRecipe.LENS_HEIGHT_DP.dp.toPx().coerceAtMost(size.minDimension / 3f),
+                    HeaderGlassRecipe.LENS_AMOUNT_DP.dp.toPx().coerceAtMost(size.minDimension / 2f),
+                    false,
+                )
+            }
         },
         onDrawBackdrop = { drawBackdrop -> drawBackdrop() },
         onDrawSurface = {
@@ -667,6 +724,7 @@ fun Modifier.headerLiquidGlass(
 
 private object HeaderGlassRecipe {
     const val BLUR_DP = 24f
+    const val REDUCED_BLUR_DP = 10f
     const val SATURATION = 1.6f
     const val BRIGHTNESS_DARK = 0f
     const val BRIGHTNESS_LIGHT = 0.04f
@@ -689,6 +747,7 @@ internal fun navigationRailTint(
  * Frosted liquid-glass recipe shared between the floating navigation bar's frosted rail
  * (behind Stats and Playlists) and Card 09 Glass Archive, powered by fletchmckee.liquid.
  */
+@Composable
 internal fun Modifier.frostedNavigationGlass(
     state: LiquidState,
     shape: Shape = CircleShape,
@@ -700,16 +759,19 @@ internal fun Modifier.frostedNavigationGlass(
     saturation: Float = 1.1f,
     dispersion: Float = 0.01f,
     contrast: Float = 1f,
-): Modifier = liquid(state) {
-    this.shape = shape
-    frost = blurRadius
-    this.refraction = refraction
-    this.curve = curve
-    this.edge = edge
-    this.saturation = saturation
-    this.dispersion = dispersion
-    this.contrast = contrast
-    this.tint = tint
+): Modifier {
+    val reduced = LocalGlassQuality.current == GlassQuality.REDUCED
+    return liquid(state) {
+        this.shape = shape
+        frost = if (reduced) blurRadius / 2 else blurRadius
+        this.refraction = if (reduced) 0f else refraction
+        this.curve = curve
+        this.edge = edge
+        this.saturation = saturation
+        this.dispersion = if (reduced) 0f else dispersion
+        this.contrast = contrast
+        this.tint = tint
+    }
 }
 
 /**
@@ -759,6 +821,7 @@ fun Modifier.liquidGlass(
         chromaticAberration = false,
         // A translucent static lens lets video show through without re-blurring it every frame.
         backdropAlpha = if (mediaBackdrop) 0.18f else 1f,
+        reducedEffects = LocalGlassQuality.current == GlassQuality.REDUCED,
     )
 }
 
@@ -791,6 +854,7 @@ fun Modifier.liquidGlass(
         blurScale = blurScale,
         minScrim = minScrim,
         maxScrim = maxScrim,
+        reducedEffects = LocalGlassQuality.current == GlassQuality.REDUCED,
     )
 }
 
@@ -950,7 +1014,8 @@ fun Modifier.liquidGlassChrome(
     }
     val playerControls = preset == LiquidGlassPreset.PlayerControls ||
         preset == LiquidGlassPreset.FloatingControls
-    val clear = LocalLiquidGlassClearControls.current && playerControls
+    val fullQuality = LocalGlassQuality.current == GlassQuality.FULL
+    val clear = fullQuality && LocalLiquidGlassClearControls.current && playerControls
     val shouldForceDark = forceDark || playerControls
     return this.liquidGlass(
         backdrop = backdrop,
@@ -959,7 +1024,7 @@ fun Modifier.liquidGlassChrome(
         highlight = Highlight.Default,
         forceDark = shouldForceDark,
         clear = clear,
-        mediaBackdrop = playerControls && ambientMotion,
+        mediaBackdrop = fullQuality && playerControls && ambientMotion,
     )
 }
 
